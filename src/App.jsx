@@ -512,7 +512,7 @@ function App() {
     <SectionHeading
       number="03"
       title="Professional Experience"
-      description="My data journey."
+      description="My data path."
     />
 
     <div className="experience-layout" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "32px" }}>
