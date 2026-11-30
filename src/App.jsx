@@ -356,14 +356,36 @@ function App() {
   </div>
 </Reveal>
 
-          {/* Decorative line-chart motif leading into Statistics */}
+          {/* Illustrative BI cards and existing trend motif */}
+          <div style={{ marginTop: "3.5rem" }}>
+            <div style={{ display: "flex", flexWrap: "wrap", alignItems: "stretch", justifyContent: "flex-start", gap: 14 }}>
+              <motion.div initial={{ opacity: 0, y: 12 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} style={{ flex: "0 1 145px", minWidth: 120, border: "1px solid var(--line)", borderRadius: 12, padding: "12px 14px" }}>
+                <div style={{ fontSize: 11, opacity: 0.75 }}>Revenue growth</div>
+                <div style={{ fontSize: 25, fontWeight: 700, color: "var(--purple)" }}>+24.8% ↗</div>
+                <svg viewBox="0 0 100 24" style={{ width: "100%", height: 24 }} aria-hidden="true">
+                  <motion.path d="M1 22 L15 16 L30 19 L45 10 L60 14 L75 5 L85 8 L99 1" fill="none" stroke="var(--purple)" strokeWidth="1.8" initial={{ pathLength: 0 }} whileInView={{ pathLength: 1 }} viewport={{ once: true }} transition={{ duration: 1.2 }} />
+                </svg>
+                <div style={{ fontSize: 10, opacity: 0.7 }}>Year over year</div>
+              </motion.div>
+              <motion.div initial={{ opacity: 0, y: 12 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: 0.15 }} style={{ flex: "0 1 155px", minWidth: 130, border: "1px solid var(--line)", borderRadius: 12, padding: "10px 12px", textAlign: "center" }}>
+                <div style={{ fontSize: 11, opacity: 0.75 }}>Revenue vs. target</div>
+                <svg viewBox="0 0 110 65" style={{ width: "100%", height: 65 }} role="img" aria-label="87 percent of target achieved">
+                  <path d="M10 56 A45 45 0 0 1 100 56" fill="none" stroke="var(--line)" strokeWidth="8" strokeLinecap="round" />
+                  <motion.path d="M10 56 A45 45 0 0 1 100 56" fill="none" stroke="var(--purple)" strokeWidth="8" strokeLinecap="round" initial={{ pathLength: 0 }} whileInView={{ pathLength: 0.87 }} viewport={{ once: true }} transition={{ duration: 1.4 }} />
+                  <text x="55" y="53" textAnchor="middle" fill="currentColor" fontSize="22" fontWeight="700">87%</text>
+                </svg>
+                <div style={{ fontSize: 10, opacity: 0.7 }}>SAR 870K / 1M</div>
+              </motion.div>
+            </div>
+            <p style={{ fontSize: 10, opacity: 0.65, marginTop: 8 }}>Illustrative data</p>
           <div
             aria-hidden="true"
             className="about-chart-motif"
             style={{
               width: "100%",
+              minWidth: 0,
               height: "112px",
-              marginTop: "3.5rem",
+              marginTop: "12px",
               overflow: "hidden",
               opacity: 0.42
             }}
@@ -396,6 +418,7 @@ function App() {
               <circle cx="865" cy="20" r="3.5" fill="var(--purple)" />
               <circle cx="1010" cy="14" r="3.5" fill="var(--purple)" />
             </svg>
+          </div>
           </div>
         </section>
 
