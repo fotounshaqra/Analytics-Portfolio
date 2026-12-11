@@ -323,7 +323,7 @@ function App() {
           <SectionHeading
               number="01"
               title="The Prior — P(Foundation)"
-              description="Before observing real-world data, every model starts with a baseline belief. This is mine."
+              description="Before observing real-world data, every model starts with a baseline belief."
             />
 
           <div className="timeline">
@@ -345,8 +345,8 @@ function App() {
 
     <SectionHeading
               number="02"
-              title="The Likelihood — P(Data | Foundation)"
-              description="Real-world datasets, business constraints, and industry experience put theoretical assumptions to the test."
+              title="The Prior - P(Data|Foundation)"
+              description="Real-world datasets and industry experience put to the test."
             />
 
     <div className="experience-layout" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "32px" }}>
@@ -478,8 +478,8 @@ function App() {
         <section className="section page-width" id="about">
           <SectionHeading
               number="03"
-              title="The Posterior — P(Impact | Data)"
-              description="Updating my academic foundation with hands-on industry evidence has shaped the analyst I am today."
+              title="The Posterior - P(Impact|Data)"
+              description="My academic foundation with hands-on industry experience has shaped the analyst I am today."
             />
 <Reveal>
   <div className="about-layout">
@@ -684,7 +684,7 @@ function App() {
             <SectionHeading
               number="04"
               title="The Next Iteration"
-              description="Every posterior becomes the prior for the next iteration. The tools and technologies I use and continue to learn about."
+              description="The tools and technologies I use and continue to learn about."
             />
 
           
