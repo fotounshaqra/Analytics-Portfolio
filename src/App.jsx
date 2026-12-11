@@ -24,15 +24,11 @@ import {
 } from "./data/portfolio";
 
 const navItems = [
-  ["01", "About", "#about"],
-  ["02", "Statistics", "#statistics"],
-  ["03", "Experience", "#experience"],
-  ["04", "Education", "#education"],
-  ["05", "Skills", "#skills"],
-  ["06", "Projects", "#projects"],
-  ["07", "Publications", "#publications"],
-  ["08", "Certifications", "#certifications"],
-  ["09", "Contact", "#contact"]
+  ["01", "The Prior", "#education"],
+  ["02", "The Likelihood", "#experience"],
+  ["03", "The Posterior", "#about"],
+  ["04", "The Next Iteration", "#skills"],
+  ["05", "Contact", "#contact"]
 ];
 
 
@@ -60,15 +56,8 @@ function Reveal({ children, delay = 0 }) {
 
 function SectionHeading({ number, title, description }) {
   const sectionNames = {
-    "01": "ABOUT",
-    "02": "STATISTICS",
-    "03": "EXPERIENCE",
-    "04": "EDUCATION",
-    "05": "SKILLS",
-    "06": "PROJECTS",
-    "07": "PUBLICATIONS",
-    "08": "CERTIFICATIONS",
-    "09": "CONTACT",
+    "01": "THE PRIOR", "02": "THE LIKELIHOOD",
+    "03": "THE POSTERIOR", "04": "THE NEXT ITERATION", "05": "CONTACT"
   };
 
   return (
@@ -82,7 +71,7 @@ function SectionHeading({ number, title, description }) {
         ease: [0.22, 1, 0.36, 1],
       }}
     >
-      <p className="eyebrow">{number} / {sectionNames[number] || "PORTFOLIO"}</p>
+      {number && <p className="eyebrow">{number} / {sectionNames[number] || "PORTFOLIO"}</p>}
       <h2>{title}</h2>
       {description && (
         <p className="section-description">{description}</p>
@@ -330,105 +319,64 @@ function App() {
 
 </div>
 </section>
-        {/* 01 ABOUT */}
-        <section className="section page-width" id="about">
+        <section className="section page-width" id="education">
           <SectionHeading
-            number="01"
-            title="About Me"
-          />
-<Reveal>
-  <div className="about-layout">
-    <div className="about-copy">
-      <p className="large-copy">
-        <strong>{profile.introductionBold}</strong>
-        <span className="intro-normal">
-          {profile.introduction}
-        </span>
-      </p>
+              number="01"
+              title="The Prior — P(Foundation)"
+              description="Before observing real-world data, every model starts with a baseline belief. This is mine."
+            />
 
-      <p>{profile.about}</p>
-    </div>
-
-    <div className="about-highlight">
-      <span className="highlight-number"></span>
-      <h3>Bridging the gap between academia and industry.</h3>
-    </div>
-  </div>
-</Reveal>
-
-          {/* Illustrative BI cards and existing trend motif */}
-          <div style={{ marginTop: "3.5rem" }}>
-            <div style={{ display: "flex", flexWrap: "wrap", alignItems: "stretch", justifyContent: "flex-start", gap: 14 }}>
-              <motion.div initial={{ opacity: 0, y: 12 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} style={{ flex: "0 1 145px", minWidth: 120, border: "1px solid var(--line)", borderRadius: 12, padding: "12px 14px" }}>
-                <div style={{ fontSize: 11, opacity: 0.75 }}>Revenue growth</div>
-                <div style={{ fontSize: 25, fontWeight: 700, color: "var(--purple)" }}>+24.8% ↗</div>
-                <svg viewBox="0 0 100 24" style={{ width: "100%", height: 24 }} aria-hidden="true">
-                  <motion.path d="M1 22 L15 16 L30 19 L45 10 L60 14 L75 5 L85 8 L99 1" fill="none" stroke="var(--purple)" strokeWidth="1.8" initial={{ pathLength: 0 }} whileInView={{ pathLength: 1 }} viewport={{ once: true }} transition={{ duration: 1.2 }} />
-                </svg>
-                <div style={{ fontSize: 10, opacity: 0.7 }}>Year over year</div>
-              </motion.div>
-              <motion.div initial={{ opacity: 0, y: 12 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: 0.15 }} style={{ flex: "0 1 155px", minWidth: 130, border: "1px solid var(--line)", borderRadius: 12, padding: "10px 12px", textAlign: "center" }}>
-                <div style={{ fontSize: 11, opacity: 0.75 }}>Revenue vs. target</div>
-                <svg viewBox="0 0 110 65" style={{ width: "100%", height: 65 }} role="img" aria-label="87 percent of target achieved">
-                  <path d="M10 56 A45 45 0 0 1 100 56" fill="none" stroke="var(--line)" strokeWidth="8" strokeLinecap="round" />
-                  <motion.path d="M10 56 A45 45 0 0 1 100 56" fill="none" stroke="var(--purple)" strokeWidth="8" strokeLinecap="round" initial={{ pathLength: 0 }} whileInView={{ pathLength: 0.87 }} viewport={{ once: true }} transition={{ duration: 1.4 }} />
-                  <text x="55" y="53" textAnchor="middle" fill="currentColor" fontSize="22" fontWeight="700">87%</text>
-                </svg>
-                <div style={{ fontSize: 10, opacity: 0.7 }}>SAR 870K / 1M</div>
-              </motion.div>
-            </div>
-            <p style={{ fontSize: 10, opacity: 0.65, marginTop: 8 }}>Illustrative data</p>
-          <div
-            aria-hidden="true"
-            className="about-chart-motif"
-            style={{
-              width: "100%",
-              minWidth: 0,
-              height: "112px",
-              marginTop: "12px",
-              overflow: "hidden",
-              opacity: 0.42
-            }}
-          >
-            <svg
-              viewBox="0 0 1100 112"
-              preserveAspectRatio="none"
-              role="presentation"
-              style={{ width: "100%", height: "100%", display: "block" }}
-            >
-              <defs>
-                <linearGradient id="chartFade" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="var(--purple)" stopOpacity="0.22" />
-                  <stop offset="100%" stopColor="var(--purple)" stopOpacity="0" />
-                </linearGradient>
-              </defs>
-              <path
-                d="M0 88 C75 84 95 70 150 76 S235 94 290 62 S380 73 430 48 S520 62 575 38 S665 53 720 29 S815 49 865 20 S965 40 1010 14 S1070 20 1100 8 L1100 112 L0 112 Z"
-                fill="url(#chartFade)"
-              />
-              <path
-                d="M0 88 C75 84 95 70 150 76 S235 94 290 62 S380 73 430 48 S520 62 575 38 S665 53 720 29 S815 49 865 20 S965 40 1010 14 S1070 20 1100 8"
-                fill="none"
-                stroke="var(--purple)"
-                strokeWidth="2"
-                vectorEffect="non-scaling-stroke"
-              />
-              <circle cx="290" cy="62" r="3.5" fill="var(--purple)" />
-              <circle cx="575" cy="38" r="3.5" fill="var(--purple)" />
-              <circle cx="865" cy="20" r="3.5" fill="var(--purple)" />
-              <circle cx="1010" cy="14" r="3.5" fill="var(--purple)" />
-            </svg>
-          </div>
+          <div className="timeline">
+            {education.map((item, index) => (
+              <Reveal key={index}>
+                <article className="timeline-item">
+                  <p className="eyebrow">{item.period}</p>
+                  <h3>{item.degree}</h3>
+                  <p className="organization">{item.institution}</p>
+                  <p>{item.description}</p>
+                </article>
+              </Reveal>
+            ))}
           </div>
         </section>
 
-        {/* 02 STATISTICS */}
+        <section className="section section-tinted" id="experience">
+  <div className="page-width">
+
+    <SectionHeading
+              number="02"
+              title="The Likelihood — P(Data | Foundation)"
+              description="Real-world datasets, business constraints, and industry experience put theoretical assumptions to the test."
+            />
+
+    <div className="experience-layout" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "32px" }}>
+      <div className="timeline" style={{ flex: "1 1 440px", minWidth: 0 }}>
+        {experience.map((item, index) => (
+          <Reveal key={index}>
+            <article className="timeline-item">
+              <div className="experience-content">
+                <div className="experience-text">
+                  <p className="eyebrow">{item.period}</p>
+                  <h3>{item.title}</h3>
+                  <p className="organization">{item.organization}</p>
+                  {item.description && <p>{item.description}</p>}
+                </div>
+              </div>
+            </article>
+          </Reveal>
+        ))}
+      </div>
+
+      <ExperiencePie />
+</div>
+</div>
+</section>
+
         <section className="section page-width" id="statistics">
           <SectionHeading
-            number="02"
-            title="Statistics"
-            description="My experience so far."
-          />
+              title="Statistics"
+              description="My experience so far."
+            />
 
           <div className="kpi-grid">
             <Reveal>
@@ -527,96 +475,78 @@ function App() {
           </div>
         </section>
 
-     
-{/* 03 EXPERIENCE */}
-<section className="section section-tinted" id="experience">
-  <div className="page-width">
-
-    <SectionHeading
-      number="03"
-      title="Professional Experience"
-      description="My data path."
-    />
-
-    <div className="experience-layout" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "32px" }}>
-      <div className="timeline" style={{ flex: "1 1 440px", minWidth: 0 }}>
-        {experience.map((item, index) => (
-          <Reveal key={index}>
-            <article className="timeline-item">
-              <div className="experience-content">
-                <div className="experience-text">
-                  <p className="eyebrow">{item.period}</p>
-                  <h3>{item.title}</h3>
-                  <p className="organization">{item.organization}</p>
-                  {item.description && <p>{item.description}</p>}
-                </div>
-              </div>
-            </article>
-          </Reveal>
-        ))}
-      </div>
-
-      <ExperiencePie />
-</div>
-</div>
-</section>
-
-        
-        {/* 04 EDUCATION */}
-        <section className="section page-width" id="education">
+        <section className="section page-width" id="about">
           <SectionHeading
-            number="04"
-            title="Education"
-            description="My academic background and continued learning journey."
-          />
+              number="03"
+              title="The Posterior — P(Impact | Data)"
+              description="Updating my academic foundation with hands-on industry evidence has shaped the analyst I am today."
+            />
+<Reveal>
+  <div className="about-layout">
+    <div className="about-copy">
+      <p className="large-copy">
+        <strong>{profile.introductionBold}</strong>
+        <span className="intro-normal">
+          {profile.introduction}
+        </span>
+      </p>
 
-          <div className="timeline">
-            {education.map((item, index) => (
-              <Reveal key={index}>
-                <article className="timeline-item">
-                  <p className="eyebrow">{item.period}</p>
-                  <h3>{item.degree}</h3>
-                  <p className="organization">{item.institution}</p>
-                  <p>{item.description}</p>
-                </article>
-              </Reveal>
-            ))}
+      <p>{profile.about}</p>
+    </div>
+
+    <div className="about-highlight">
+      <span className="highlight-number"></span>
+      <h3>Bridging the gap between academia and industry.</h3>
+    </div>
+  </div>
+</Reveal>
+
+          {/* Decorative trend line */}
+          <div
+            aria-hidden="true"
+            className="about-chart-motif"
+            style={{
+              width: "100%",
+              minWidth: 0,
+              height: "112px",
+              marginTop: "3.5rem",
+              overflow: "hidden",
+              opacity: 0.42
+            }}
+          >
+            <svg
+              viewBox="0 0 1100 112"
+              preserveAspectRatio="none"
+              role="presentation"
+              style={{ width: "100%", height: "100%", display: "block" }}
+            >
+              <defs>
+                <linearGradient id="chartFade" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="var(--purple)" stopOpacity="0.22" />
+                  <stop offset="100%" stopColor="var(--purple)" stopOpacity="0" />
+                </linearGradient>
+              </defs>
+              <path
+                d="M0 88 C75 84 95 70 150 76 S235 94 290 62 S380 73 430 48 S520 62 575 38 S665 53 720 29 S815 49 865 20 S965 40 1010 14 S1070 20 1100 8 L1100 112 L0 112 Z"
+                fill="url(#chartFade)"
+              />
+              <path
+                d="M0 88 C75 84 95 70 150 76 S235 94 290 62 S380 73 430 48 S520 62 575 38 S665 53 720 29 S815 49 865 20 S965 40 1010 14 S1070 20 1100 8"
+                fill="none"
+                stroke="var(--purple)"
+                strokeWidth="2"
+                vectorEffect="non-scaling-stroke"
+              />
+              <circle cx="290" cy="62" r="3.5" fill="var(--purple)" />
+              <circle cx="575" cy="38" r="3.5" fill="var(--purple)" />
+              <circle cx="865" cy="20" r="3.5" fill="var(--purple)" />
+              <circle cx="1010" cy="14" r="3.5" fill="var(--purple)" />
+            </svg>
           </div>
         </section>
 
-        {/* 05 SKILLS */}
-        <section className="section section-tinted" id="skills">
-          <div className="page-width">
-            <SectionHeading
-              number="05"
-              title="Softwares & Programing Languages"
-              description="The tools and technologies I use and learn about."
-            />
-
-          
-            <div className="skills-grid">
-              {skills.map((group, index) => (
-                <Reveal key={group.category} delay={index * 0.1}>
-                  <article className="skill-card">
-                    <span className="card-number">0{index + 1}</span>
-                    <h3>{group.category}</h3>
-                    <div className="skill-tags">
-                      {group.items.map((item) => (
-                        <span key={item}>{item}</span>
-                      ))}
-                    </div>
-                  </article>
-                </Reveal>
-              ))}
-            </div>
-          </div> {/* closes Skills page-width */}
-
-        </section>
-
-        {/* 06 PROJECTS */}
         <section className="section page-width" id="projects">
           <SectionHeading
-            number="06"
             title="Selected Projects"
             description="A selection of dashboards and projects demonstrating my approach to data. I enjoy combining numbers with graphs and colors to have a memorable impact. Datasets used in these are publicly available. Dashboards I've built on Power BI won't be displayed due to confidentiality."
           />
@@ -708,11 +638,9 @@ function App() {
 
 </section>
 
-        {/* 07 PUBLICATIONS */}
         <section className="section section-tinted" id="publications">
           <div className="page-width">
             <SectionHeading
-              number="07"
               title="Publications"
               description="Research contributions."
             />
@@ -751,10 +679,36 @@ function App() {
           </div>
         </section>
 
-        {/* 08 CERTIFICATion*/}
+        <section className="section section-tinted" id="skills">
+          <div className="page-width">
+            <SectionHeading
+              number="04"
+              title="The Next Iteration"
+              description="Every posterior becomes the prior for the next iteration. The tools and technologies I use and continue to learn about."
+            />
+
+          
+            <div className="skills-grid">
+              {skills.map((group, index) => (
+                <Reveal key={group.category} delay={index * 0.1}>
+                  <article className="skill-card">
+                    <span className="card-number">0{index + 1}</span>
+                    <h3>{group.category}</h3>
+                    <div className="skill-tags">
+                      {group.items.map((item) => (
+                        <span key={item}>{item}</span>
+                      ))}
+                    </div>
+                  </article>
+                </Reveal>
+              ))}
+            </div>
+          </div> {/* closes Skills page-width */}
+
+        </section>
+
         <section className="section page-width" id="certifications">
           <SectionHeading
-            number="08"
             title="Certifications & Achievements"
             description="Learning milestones."
           />
@@ -790,11 +744,9 @@ function App() {
           </div>
         </section>
 
-
-{/* 09 CONTACT */}
-<section className="section page-width" id="contact">
+        <section className="section page-width" id="contact">
   <SectionHeading
-    number="09"
+    number="05"
     title="Get In Touch"
   />
 
@@ -894,8 +846,6 @@ function App() {
     </div>
   </Reveal>
 </section>
-
-
       </main>
 
       <footer className="footer page-width">
