@@ -157,6 +157,75 @@ function ExperiencePie() {
   );
 }
 
+const skillDescriptions = {
+  "Power BI": "Creating interactive dashboards, monitoring KPIs and communicating business performance.",
+  "Google Data Studio (Looker)": "Creating visual reports and communicating insights.",
+  "Tableau": "Exploring and visualizing data through interactive dashboards.",
+  "Microsoft Excel": "Analyzing, transforming and reporting business data.",
+  "A/B Testing": "Comparing alternatives using statistical evidence.",
+  "Root Cause Analysis": "Investigating the underlying drivers of business performance.",
+  "Market Research": "Understanding market dynamics and identifying opportunities.",
+  "ETL": "Extracting, transforming and loading data into analytical workflows.",
+  "Power Query": "Cleaning and transforming data for analysis and reporting.",
+  "SQL": "Querying, joining and aggregating structured datasets.",
+  "Sales Analytics": "Analyzing sales trends and commercial performance.",
+  "KPI Dashboards": "Presenting key performance indicators through visual reporting.",
+  "Stakeholder Communication": "Communicating analytical findings to business audiences.",
+  "Business Intelligence": "Transforming business data into decision-support insights."
+};
+
+function SkillsTicker() {
+  const items = [...new Set(skills.flatMap(group => group.items))];
+  const [paused, setPaused] = useState(false);
+  return (
+    <div className="toolkit-ticker">
+      <span className="ticker-label">MY TOOLKIT</span>
+      <div className="ticker-window">
+        <div className="ticker-track" style={{ animationPlayState: paused ? "paused" : undefined }}>
+          {[0, 1].map(copy => (
+            <div className="ticker-set" key={copy} aria-hidden={copy === 1 ? true : undefined}>
+              {items.map(item => <span key={item}>{item}<b aria-hidden="true">◆</b></span>)}
+            </div>
+          ))}
+        </div>
+      </div>
+      <button type="button" className="ticker-pause" onClick={() => setPaused(!paused)} aria-label={paused ? "Resume ticker" : "Pause ticker"}>{paused ? "▶" : "Ⅱ"}</button>
+    </div>
+  );
+}
+
+function InteractiveSkills() {
+  const [selected, setSelected] = useState(skills[0].items[0]);
+  const category = skills.find(group => group.items.includes(selected))?.category;
+  return (
+    <Reveal>
+      <p className="section-description">Select a skill to explore it.</p>
+      <div className="skills-grid interactive-skills">
+        {skills.map((group, index) => (
+          <article className="skill-card" key={group.category}>
+            <span className="card-number">0{index + 1}</span>
+            <h3>{group.category}</h3>
+            <div className="skill-tags">
+              {group.items.map(item => (
+                <button type="button" key={item} aria-pressed={selected === item} onClick={() => setSelected(item)}>{item}</button>
+              ))}
+            </div>
+          </article>
+        ))}
+      </div>
+      <div className="skill-detail" aria-live="polite">
+        <p className="eyebrow">{category}</p>
+        <h3>{selected}</h3>
+        <strong>How I use it</strong>
+        <p>{skillDescriptions[selected]}</p>
+        {selected === "Tableau" && projects.filter(project => project.tools.includes("Tableau")).map(project => (
+          <a className="text-link" key={project.number} href={project.link} target="_blank" rel="noreferrer">{project.title} <ExternalLink size={15} /></a>
+        ))}
+      </div>
+    </Reveal>
+  );
+}
+
 function App() {
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -319,11 +388,13 @@ function App() {
 
 </div>
 </section>
+        <SkillsTicker />
+
         <section className="section page-width" id="education">
           <SectionHeading
               number="01"
               title="The Prior — P(Foundation)"
-              description="Before observing real-world data, every model starts with a baseline belief."
+              description="Before observing real-world data, every model starts with a baseline belief. This is mine."
             />
 
           <div className="timeline">
@@ -345,8 +416,8 @@ function App() {
 
     <SectionHeading
               number="02"
-              title="The Prior - P(Data|Foundation)"
-              description="Real-world datasets and industry experience put to the test."
+              title="The Likelihood — P(Data | Foundation)"
+              description="Real-world datasets, business constraints, and industry experience put theoretical assumptions to the test."
             />
 
     <div className="experience-layout" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "32px" }}>
@@ -478,8 +549,8 @@ function App() {
         <section className="section page-width" id="about">
           <SectionHeading
               number="03"
-              title="The Posterior - P(Impact|Data)"
-              description="My academic foundation with hands-on industry experience has shaped the analyst I am today."
+              title="The Posterior — P(Impact | Data)"
+              description="Updating my academic foundation with hands-on industry evidence has shaped the analyst I am today."
             />
 <Reveal>
   <div className="about-layout">
@@ -684,25 +755,11 @@ function App() {
             <SectionHeading
               number="04"
               title="The Next Iteration"
-              description="The tools and technologies I use and continue to learn about."
+              description="Every posterior becomes the prior for the next iteration. The tools and technologies I use and continue to learn about."
             />
 
           
-            <div className="skills-grid">
-              {skills.map((group, index) => (
-                <Reveal key={group.category} delay={index * 0.1}>
-                  <article className="skill-card">
-                    <span className="card-number">0{index + 1}</span>
-                    <h3>{group.category}</h3>
-                    <div className="skill-tags">
-                      {group.items.map((item) => (
-                        <span key={item}>{item}</span>
-                      ))}
-                    </div>
-                  </article>
-                </Reveal>
-              ))}
-            </div>
+            <InteractiveSkills />
           </div> {/* closes Skills page-width */}
 
         </section>
