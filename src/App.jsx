@@ -10,12 +10,13 @@ import {
   BarChart3,
   Code2,
   Sun,
-  Moon
+  Moon,
+  BarChart, LineChart, ScatterChart, Sheet, Split, Search, PieChart, Workflow, Table, Database, TrendingUp, LayoutDashboard, MessagesSquare, Calculator, Network
 } from "lucide-react";
 
 import {
   profile,
-  skills,
+  skills as originalSkills,
   projects,
   publications,
   credentials,
@@ -55,6 +56,7 @@ function Reveal({ children, delay = 0 }) {
 
 
 function SectionHeading({ number, title, description }) {
+  const formulas = { "01": "P(F)", "02": "P(E | F)", "03": "P(F | E) = P(E | F)P(F) / P(E)", "04": "Posteriorₜ = Priorₜ₊₁" };
   const sectionNames = {
     "01": "THE PRIOR", "02": "THE LIKELIHOOD",
     "03": "THE POSTERIOR", "04": "THE NEXT ITERATION", "05": "CONTACT"
@@ -73,6 +75,7 @@ function SectionHeading({ number, title, description }) {
     >
       {number && <p className="eyebrow">{number} / {sectionNames[number] || "PORTFOLIO"}</p>}
       <h2>{title}</h2>
+      {formulas[number] && <p style={{ color: "var(--purple)", fontFamily: "monospace", fontSize: "16px" }}>{formulas[number]}</p>}
       {description && (
         <p className="section-description">{description}</p>
       )}
@@ -157,21 +160,29 @@ function ExperiencePie() {
   );
 }
 
-const skillDescriptions = {
-  "Power BI": "Creating interactive dashboards, monitoring KPIs and communicating business performance.",
-  "Google Data Studio (Looker)": "Creating visual reports and communicating insights.",
-  "Tableau": "Exploring and visualizing data through interactive dashboards.",
-  "Microsoft Excel": "Analyzing, transforming and reporting business data.",
-  "A/B Testing": "Comparing alternatives using statistical evidence.",
-  "Root Cause Analysis": "Investigating the underlying drivers of business performance.",
-  "Market Research": "Understanding market dynamics and identifying opportunities.",
-  "ETL": "Extracting, transforming and loading data into analytical workflows.",
-  "Power Query": "Cleaning and transforming data for analysis and reporting.",
-  "SQL": "Querying, joining and aggregating structured datasets.",
-  "Sales Analytics": "Analyzing sales trends and commercial performance.",
-  "KPI Dashboards": "Presenting key performance indicators through visual reporting.",
-  "Stakeholder Communication": "Communicating analytical findings to business audiences.",
-  "Business Intelligence": "Transforming business data into decision-support insights."
+const skills = originalSkills.map(group =>
+  group.category === "Data Management" || group.category === "Data Management & Modeling"
+    ? { ...group, category: "Data Management & Modeling", items: [...new Set([...group.items, "DAX", "TMDL"])] }
+    : group
+);
+
+const skillIcons = {
+  "DAX": [Calculator, "#d5a313"],
+  "TMDL": [Network],
+  "Power BI": [BarChart, "#d5a313"],
+  "Google Data Studio (Looker)": [LineChart, "#4285f4"],
+  "Tableau": [ScatterChart, "#e97627"],
+  "Microsoft Excel": [Sheet, "#217346"],
+  "A/B Testing": [Split],
+  "Root Cause Analysis": [Search],
+  "Market Research": [PieChart],
+  "ETL": [Workflow],
+  "Power Query": [Table, "#217346"],
+  "SQL": [Database, "#397ca6"],
+  "Sales Analytics": [TrendingUp],
+  "KPI Dashboards": [LayoutDashboard],
+  "Stakeholder Communication": [MessagesSquare],
+  "Business Intelligence": [BarChart3]
 };
 
 function SkillsTicker() {
@@ -194,32 +205,29 @@ function SkillsTicker() {
   );
 }
 
-function InteractiveSkills() {
-  const [selected, setSelected] = useState(skills[0].items[0]);
-  const category = skills.find(group => group.items.includes(selected))?.category;
+function StaticSkills() {
   return (
     <Reveal>
-      <p className="section-description">Select a skill to explore it.</p>
-      <div className="skills-grid interactive-skills">
+      <h3 className="skills-title">Skills</h3>
+      <div className="skills-grid static-skills">
         {skills.map((group, index) => (
           <article className="skill-card" key={group.category}>
             <span className="card-number">0{index + 1}</span>
             <h3>{group.category}</h3>
-            <div className="skill-tags">
-              {group.items.map(item => (
-                <button type="button" key={item} aria-pressed={selected === item} onClick={() => setSelected(item)}>{item}</button>
-              ))}
-            </div>
+            <ul className="skill-icon-list">
+              {group.items.map(item => {
+                const [SkillIcon, color] = skillIcons[item] || [BarChart3];
+                return (
+                  <li key={item}>
+                    <span className="skill-icon" style={{ color: color || "var(--purple)" }} aria-hidden="true">
+                      <SkillIcon size={20} strokeWidth={1.8} />
+                    </span>
+                    <span>{item}</span>
+                  </li>
+                );
+              })}
+            </ul>
           </article>
-        ))}
-      </div>
-      <div className="skill-detail" aria-live="polite">
-        <p className="eyebrow">{category}</p>
-        <h3>{selected}</h3>
-        <strong>How I use it</strong>
-        <p>{skillDescriptions[selected]}</p>
-        {selected === "Tableau" && projects.filter(project => project.tools.includes("Tableau")).map(project => (
-          <a className="text-link" key={project.number} href={project.link} target="_blank" rel="noreferrer">{project.title} <ExternalLink size={15} /></a>
         ))}
       </div>
     </Reveal>
@@ -294,9 +302,6 @@ function App() {
     y = β₀ + β₁x
   </span>
 
-  <span className="math-formula formula-3">
-    P(A|B)
-  </span>
 
   <span className="math-formula formula-5">
     0.99
@@ -393,7 +398,7 @@ function App() {
         <section className="section page-width" id="education">
           <SectionHeading
               number="01"
-              title="The Prior — P(Foundation)"
+              title="Where it all began."
               description="Before observing real-world data, every model starts with a baseline belief. This is mine."
             />
 
@@ -416,7 +421,7 @@ function App() {
 
     <SectionHeading
               number="02"
-              title="The Likelihood — P(Data | Foundation)"
+              title="Learning through experience."
               description="Real-world datasets, business constraints, and industry experience put theoretical assumptions to the test."
             />
 
@@ -443,10 +448,38 @@ function App() {
 </div>
 </section>
 
+        <section className="section page-width" id="about">
+          <SectionHeading
+              number="03"
+              title="Turning knowledge into impact."
+              description="Updating my academic foundation with hands-on industry evidence has shaped the analyst I am today."
+            />
+<Reveal>
+  <div className="about-layout">
+    <div className="about-copy">
+      <p className="large-copy">
+        <strong>{profile.introductionBold}</strong>
+        <span className="intro-normal">
+          {profile.introduction}
+        </span>
+      </p>
+
+      <p>{profile.about}</p>
+    </div>
+
+    <div className="about-highlight">
+      <span className="highlight-number"></span>
+      <h3>Bridging the gap between academia and industry.</h3>
+    </div>
+  </div>
+</Reveal>
+
+        </section>
+
         <section className="section page-width" id="statistics">
           <SectionHeading
-              title="Statistics"
-              description="My experience so far."
+              title="Impact in Numbers"
+              description="A snapshot of my analytical work and its outcomes."
             />
 
           <div className="kpi-grid">
@@ -544,34 +577,6 @@ function App() {
               </article>
             </Reveal>
           </div>
-        </section>
-
-        <section className="section page-width" id="about">
-          <SectionHeading
-              number="03"
-              title="The Posterior — P(Impact | Data)"
-              description="Updating my academic foundation with hands-on industry evidence has shaped the analyst I am today."
-            />
-<Reveal>
-  <div className="about-layout">
-    <div className="about-copy">
-      <p className="large-copy">
-        <strong>{profile.introductionBold}</strong>
-        <span className="intro-normal">
-          {profile.introduction}
-        </span>
-      </p>
-
-      <p>{profile.about}</p>
-    </div>
-
-    <div className="about-highlight">
-      <span className="highlight-number"></span>
-      <h3>Bridging the gap between academia and industry.</h3>
-    </div>
-  </div>
-</Reveal>
-
           {/* Decorative trend line */}
           <div
             aria-hidden="true"
@@ -754,12 +759,12 @@ function App() {
           <div className="page-width">
             <SectionHeading
               number="04"
-              title="The Next Iteration"
-              description="Every posterior becomes the prior for the next iteration. The tools and technologies I use and continue to learn about."
+              title="Always evolving."
+              description="Every posterior becomes the prior for the next iteration. The tools, techniques and analytical methods behind my work."
             />
 
           
-            <InteractiveSkills />
+            <StaticSkills />
           </div> {/* closes Skills page-width */}
 
         </section>
