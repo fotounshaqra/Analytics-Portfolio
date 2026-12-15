@@ -478,8 +478,7 @@ function App() {
 
         <section className="section page-width" id="statistics">
           <SectionHeading
-              title="Impact in Numbers"
-              description="A snapshot of my analytical work and its outcomes."
+              title="Statistics"
             />
 
           <div className="kpi-grid">
