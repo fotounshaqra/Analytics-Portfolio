@@ -1697,12 +1697,11 @@ html {
 .ticker-pause { border:0; background:transparent; color:inherit; padding:0 14px; cursor:pointer; }
 .toolkit-ticker:hover .ticker-track, .toolkit-ticker:focus-within .ticker-track { animation-play-state:paused; }
 @keyframes toolkitScroll { to { transform:translateX(-50%); } }
-.interactive-skills .skill-tags button { border:1px solid var(--border-color); border-radius:4px; background:var(--tag-bg); color:var(--purple); padding:9px 12px; font:inherit; font-size:12px; cursor:pointer; transition:background .2s,color .2s; }
-.interactive-skills .skill-tags button:hover { border-color:var(--purple); }
-.interactive-skills .skill-tags button[aria-pressed="true"] { background:var(--purple); color:var(--page-bg); border-color:var(--purple); }
-.skill-detail { margin-top:24px; padding:30px; border:1px solid var(--border-color); background:var(--card-bg); border-radius:8px; }
-.skill-detail h3 { font-family:Manrope,sans-serif; font-size:26px; margin:0 0 20px; }
-.skill-detail p:not(.eyebrow) { color:var(--muted); font-size:14px; line-height:1.8; }
-.skill-detail .text-link { display:flex; width:fit-content; }
-@media(max-width:600px) { .ticker-label { padding:0 10px; font-size:9px; } .skill-detail { padding:20px; } }
+/* Static skills with individual icons */
+.skills-title { font-family: Manrope, sans-serif; font-size: 26px; color: var(--text-main); margin: 0 0 24px; }
+.static-skills .skill-card h3 { padding-bottom: 16px; border-bottom: 1px solid var(--border-color); }
+.skill-icon-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
+.skill-icon-list li { display: flex; align-items: center; gap: 12px; font-size: 14px; color: var(--text-main); }
+.skill-icon { width: 36px; height: 36px; flex-shrink: 0; display: grid; place-items: center; background: var(--tag-bg); border-radius: 8px; }
+@media(max-width:600px) { .ticker-label { padding:0 10px; font-size:9px; letter-spacing:.5px; } }
 @media(prefers-reduced-motion:reduce) { .ticker-track { animation:none; } .ticker-window { overflow-x:auto; } .ticker-pause { display:none; } }
