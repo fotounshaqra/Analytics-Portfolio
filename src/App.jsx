@@ -179,7 +179,7 @@ function SkillsTicker() {
   const [paused, setPaused] = useState(false);
   return (
     <div className="toolkit-ticker">
-      <span className="ticker-label">MY TOOLKIT</span>
+      <span className="ticker-label">AREAS OF EXPERTISE</span>
       <div className="ticker-window">
         <div className="ticker-track" style={{ animationPlayState: paused ? "paused" : undefined }}>
           {[0, 1].map(copy => (
