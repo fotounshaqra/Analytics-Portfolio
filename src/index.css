@@ -1726,6 +1726,7 @@ html {
 }
 [data-theme="dark"] .analytical-field .math-grid { opacity: .09; }
 .analytical-field .formula-2 { top: 5%; right: 10%; }
+.analytical-field .formula-9 { bottom: 8%; right: 7%; }
 .hero h1:focus { outline: none; }
 .data-point-canvas {
   position: absolute;
@@ -1787,7 +1788,7 @@ html {
   border-radius: 4px;
 }
 
-/* Personal data fingerprint — the rings encode categories, not measurements. */
+/* Personal data fingerprint — illustrative distributions, not measurements. */
 .hero-aside { align-items: center; text-align: center; padding-left: 30px; }
 .data-fingerprint { width: 100%; max-width: 340px; margin: auto; }
 .fingerprint-label {
@@ -1797,25 +1798,25 @@ html {
   font-weight: 700;
   margin: 0 0 12px;
 }
-.fingerprint-rings {
-  width: min(100%, 300px);
+.distribution-chart {
+  width: 100%;
+  max-width: 360px;
   height: auto;
   display: block;
-  margin: auto;
+  margin: 12px auto 0;
   overflow: visible;
 }
-.fingerprint-arc {
+.distribution-curve, .distribution-area {
   transition: stroke-width .2s, opacity .2s;
   pointer-events: none;
 }
-.fingerprint-hit { cursor: pointer; pointer-events: stroke; }
-.fingerprint-monogram {
-  font-family: Manrope, sans-serif;
-  font-weight: 800;
-  font-size: 66px;
-  letter-spacing: -5px;
-  fill: var(--text-main);
-  pointer-events: none;
+.distribution-hit { cursor: pointer; pointer-events: stroke; }
+.distribution-mean { pointer-events: none; }
+.distribution-note {
+  color: var(--text-secondary);
+  font-size: 10px;
+  line-height: 1.5;
+  margin: 3px 0 0;
 }
 .fingerprint-key {
   display: flex;
@@ -1971,7 +1972,8 @@ html {
   .data-fingerprint { max-width: 340px; }
 }
 @media (max-width: 480px) {
-  .fingerprint-rings { width: min(100%, 260px); }
+  .distribution-chart { width: min(100%, 340px); }
+  .analytical-field .formula-9 { bottom: 1.8%; right: 4%; }
   .fingerprint-key button { padding: 7px 9px; }
 }
 
@@ -2049,5 +2051,5 @@ html {
 }
 @media (prefers-reduced-motion: reduce) {
   .replay-intro { display: none; }
-  .fingerprint-arc { transition: none; }
+  .distribution-curve, .distribution-area { transition: none; }
 }
