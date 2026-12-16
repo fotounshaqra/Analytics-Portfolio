@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { motion } from "framer-motion";
 import {
   ArrowUpRight,
@@ -234,6 +234,64 @@ function StaticSkills() {
   );
 }
 
+function AsciiWord({ word, color }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const canvas = ref.current;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    const mask = document.createElement("canvas");
+    const m = mask.getContext("2d");
+    if (!m) return;
+    const font = "800 100px Manrope, Arial, sans-serif";
+    let cells = [], width = 0, height = 126;
+    let disposed = false;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const symbols = "@#01%&+Σπμσβ";
+    function draw() {
+      ctx.clearRect(0, 0, width, height);
+      ctx.font = "bold 5px monospace";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      const styles = getComputedStyle(canvas);
+      const base = styles.getPropertyValue(color).trim();
+      const accent = styles.getPropertyValue("--lavender").trim();
+      for (const [x, y] of cells) {
+        const flicker = !reduced.matches && Math.random() < 0.045;
+        ctx.fillStyle = flicker ? accent : base;
+        ctx.fillText(flicker ? symbols[Math.floor(Math.random() * symbols.length)] : "@", x, y);
+      }
+    }
+    function setup() {
+      if (disposed) return;
+      m.font = font;
+      width = Math.ceil(m.measureText(word).width) + 8;
+      mask.width = width; mask.height = height;
+      m.font = font;
+      m.textBaseline = "alphabetic";
+      m.fillText(word, 4, 96);
+      const pixels = m.getImageData(0, 0, width, height).data;
+      cells = [];
+      for (let y = 3; y < height; y += 5) {
+        for (let x = 3; x < width; x += 5) {
+          if (pixels[(y * width + x) * 4 + 3] > 120) cells.push([x, y]);
+        }
+      }
+      const dpr = Math.min(window.devicePixelRatio || 1, 3);
+      canvas.width = Math.ceil(width * dpr);
+      canvas.height = Math.ceil(height * dpr);
+      canvas.style.width = `${width / 100}em`;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      draw();
+    }
+    setup();
+    document.fonts?.ready.then(setup);
+    const timer = window.setInterval(draw, 120);
+    return () => { disposed = true; window.clearInterval(timer); };
+  }, [word, color]);
+  return <canvas ref={ref} aria-hidden="true" style={{ display: "block", maxWidth: "100%", height: "auto" }} />;
+}
+
 function App() {
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -329,10 +387,9 @@ function App() {
                 DATA ANALYTICS · BUSINESS INTELLIGENCE
               </p>
 
-              <h1>
-                {profile.name.split(" ")[0]}
-                <br />
-                <span>{profile.name.split(" ").slice(1).join(" ")}</span>
+              <h1 aria-label={profile.name} style={{ letterSpacing: "normal", lineHeight: 1 }}>
+                <AsciiWord word={profile.name.split(" ")[0]} color="--navy" />
+                <AsciiWord word={profile.name.split(" ").slice(1).join(" ") + "."} color="--maroon" />
               </h1>
 
               <h2>{profile.title}</h2>
@@ -479,6 +536,7 @@ function App() {
         <section className="section page-width" id="statistics">
           <SectionHeading
               title="Statistics"
+              description="A snapshot of my analytical work and its outcomes."
             />
 
           <div className="kpi-grid">
