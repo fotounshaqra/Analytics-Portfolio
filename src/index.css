@@ -1,3 +1,4 @@
+
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap');
 
 /* =================================
@@ -1407,7 +1408,7 @@ html {
   }
 }
 
-/* Mathematical equations â€” Light Mode */
+/* Mathematical equations — Light Mode */
 
 :root:not([data-theme="dark"]) .math-formula {
   color: #75466f;
@@ -1705,3 +1706,348 @@ html {
 .skill-icon { width: 36px; height: 36px; flex-shrink: 0; display: grid; place-items: center; background: var(--tag-bg); border-radius: 8px; }
 @media(max-width:600px) { .ticker-label { padding:0 10px; font-size:9px; letter-spacing:.5px; } }
 @media(prefers-reduced-motion:reduce) { .ticker-track { animation:none; } .ticker-window { overflow-x:auto; } .ticker-pause { display:none; } }
+
+/* ==========================================================
+   ANALYTICAL PORTFOLIO — interactive hero, fingerprint,
+   navigation and statistical introduction.
+   All existing section styles and theme variables are retained.
+========================================================== */
+
+/* Coordinate field */
+.hero { isolation: isolate; }
+.hero-content, .hero-aside { min-width: 0; position: relative; z-index: 1; }
+.analytical-field .math-formula {
+  animation: none;
+  transition: transform 160ms ease-out;
+}
+.analytical-field .math-grid {
+  opacity: .10;
+  mask-image: radial-gradient(ellipse at center, black 30%, transparent 100%);
+}
+[data-theme="dark"] .analytical-field .math-grid { opacity: .09; }
+.analytical-field .formula-2 { top: 5%; right: 10%; }
+.hero h1:focus { outline: none; }
+.data-point-canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.analytical-cursor {
+  --cursor-x: 0px;
+  --cursor-y: 0px;
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 100ms;
+}
+.analytical-cursor[data-visible="true"] { opacity: 1; }
+.cursor-horizontal, .cursor-vertical, .cursor-dot {
+  position: absolute;
+  display: block;
+  pointer-events: none;
+}
+.cursor-horizontal {
+  top: var(--cursor-y);
+  left: 0;
+  right: 0;
+  border-top: 1px dashed var(--lavender);
+  opacity: .55;
+}
+.cursor-vertical {
+  left: var(--cursor-x);
+  top: 0;
+  bottom: 0;
+  border-left: 1px dashed var(--lavender);
+  opacity: .55;
+}
+.cursor-dot {
+  top: var(--cursor-y);
+  left: var(--cursor-x);
+  width: 8px;
+  height: 8px;
+  transform: translate(-50%, -50%);
+  border: 1px solid var(--maroon);
+  background: var(--card-bg);
+  border-radius: 50%;
+}
+.cursor-coordinates {
+  position: absolute;
+  white-space: nowrap;
+  font: 10px/1.3 ui-monospace, SFMono-Regular, Consolas, monospace;
+  letter-spacing: .02em;
+  color: var(--maroon);
+  padding: 5px 7px;
+  background: var(--card-bg);
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+}
+
+/* Personal data fingerprint — the rings encode categories, not measurements. */
+.hero-aside { align-items: center; text-align: center; padding-left: 30px; }
+.data-fingerprint { width: 100%; max-width: 340px; margin: auto; }
+.fingerprint-label {
+  font-size: 10px;
+  letter-spacing: 1.6px;
+  color: var(--muted);
+  font-weight: 700;
+  margin: 0 0 12px;
+}
+.fingerprint-rings {
+  width: min(100%, 300px);
+  height: auto;
+  display: block;
+  margin: auto;
+  overflow: visible;
+}
+.fingerprint-arc {
+  transition: stroke-width .2s, opacity .2s;
+  pointer-events: none;
+}
+.fingerprint-hit { cursor: pointer; pointer-events: stroke; }
+.fingerprint-monogram {
+  font-family: Manrope, sans-serif;
+  font-weight: 800;
+  font-size: 66px;
+  letter-spacing: -5px;
+  fill: var(--text-main);
+  pointer-events: none;
+}
+.fingerprint-key {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 5px;
+  max-width: 262px;
+  margin: 16px auto 10px;
+}
+.fingerprint-key button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  background: var(--card-bg);
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+  color: var(--text-secondary);
+  font-size: 11px;
+  line-height: 1.3;
+  cursor: pointer;
+}
+.fingerprint-key button span {
+  width: 7px;
+  height: 7px;
+  flex: 0 0 7px;
+  border-radius: 50%;
+}
+.fingerprint-key button:hover,
+.fingerprint-key button.fingerprint-key-active {
+  color: var(--text-main);
+  border-color: var(--purple);
+  background: var(--tag-bg);
+}
+.fingerprint-key button:focus-visible,
+.trend-navigation a:focus-visible,
+.replay-intro:focus-visible,
+.intro-skip:focus-visible {
+  outline: 2px solid var(--purple);
+  outline-offset: 3px;
+}
+.fingerprint-detail {
+  min-height: 52px;
+  font-size: 12px;
+  color: var(--text-secondary);
+  line-height: 1.55;
+  display: grid;
+  place-items: center;
+  padding: 0 5px;
+}
+.hero-aside .hero-location {
+  color: var(--muted);
+  margin: 13px 0 0;
+  font-size: 9px;
+  letter-spacing: 1.4px;
+}
+
+/* Navigation: active chapter and progress along a decorative trend line. */
+.trend-navigation {
+  width: min(660px, 60vw);
+  height: 66px;
+  position: relative;
+  gap: 0;
+  align-items: stretch;
+}
+.nav-trend-chart {
+  position: absolute;
+  inset: 5px 0 auto;
+  height: 32px;
+  width: 100%;
+  pointer-events: none;
+  overflow: visible;
+}
+.trend-navigation a {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  padding: 0 2px 9px;
+  gap: 3px;
+  white-space: nowrap;
+  color: var(--text-secondary);
+  font-size: 11px;
+}
+.trend-navigation a .nav-chart-dot {
+  position: absolute;
+  top: calc(5px + var(--nav-point-y));
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 8px;
+  height: 8px;
+  margin: 0;
+  border: 1.5px solid var(--lavender);
+  border-radius: 50%;
+  background: var(--page-bg);
+  transition: background .2s, border-color .2s;
+}
+.trend-navigation a .nav-chart-label {
+  color: inherit;
+  font-size: inherit;
+  margin: 0;
+}
+.trend-navigation a .nav-chart-number {
+  color: var(--lavender);
+  font-size: 9px;
+  margin: 0;
+}
+.trend-navigation a[aria-current="location"] {
+  color: var(--maroon);
+  font-weight: 700;
+}
+.trend-navigation a[aria-current="location"] .nav-chart-dot,
+.trend-navigation a:hover .nav-chart-dot {
+  background: var(--maroon);
+  border-color: var(--maroon);
+}
+@media (max-width: 1100px) {
+  .navbar { padding: 0 6%; }
+  .navbar .menu-toggle { display: block; margin-left: auto; margin-right: 12px; }
+  .trend-navigation {
+    display: none;
+    position: absolute;
+    top: 81px;
+    left: 0;
+    right: 0;
+    width: 100%;
+    height: auto;
+    max-height: calc(100dvh - 82px);
+    overflow-y: auto;
+    background: var(--mobile-menu-bg);
+    border-bottom: 1px solid var(--border-color);
+    padding: 18px 6%;
+    flex-direction: column;
+  }
+  .trend-navigation.open { display: flex; }
+  .nav-trend-chart, .trend-navigation a .nav-chart-dot { display: none; }
+  .trend-navigation a {
+    flex: none;
+    min-height: 44px;
+    padding: 11px 0;
+    font-size: 14px;
+    display: flex;
+    justify-content: flex-start;
+    align-items: center;
+    gap: 10px;
+  }
+  .trend-navigation a .nav-chart-number { font-size: 10px; }
+}
+@media (max-width: 900px) {
+  .hero-aside { padding: 30px 0 0; }
+  .data-fingerprint { max-width: 340px; }
+}
+@media (max-width: 480px) {
+  .fingerprint-rings { width: min(100%, 260px); }
+  .fingerprint-key button { padding: 7px 9px; }
+}
+
+/* Statistical intro — plays once per tab session; can be replayed. */
+.statistical-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  background: #172440;
+  color: #f1edf7;
+  padding: 24px;
+}
+.intro-panel { width: min(100%, 340px); text-align: center; }
+.intro-monogram {
+  font-family: Manrope, sans-serif;
+  font-weight: 800;
+  font-size: 56px;
+  line-height: 1;
+  letter-spacing: -3px;
+  margin-bottom: 32px;
+}
+.intro-monogram span { color: #d49ab5; }
+.intro-stage {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 2px;
+  color: #c1a4d0;
+  text-transform: uppercase;
+  min-height: 30px;
+}
+.intro-percent {
+  font-family: Manrope, sans-serif;
+  font-size: clamp(58px, 14vw, 80px);
+  font-weight: 800;
+  letter-spacing: -4px;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.intro-percent small { font-size: .45em; letter-spacing: 0; margin-left: 4px; }
+.intro-plot { display: block; width: 100%; height: 64px; margin: 26px 0 9px; }
+.intro-progress {
+  height: 3px;
+  background: #ffffff25;
+  overflow: hidden;
+  border-radius: 10px;
+}
+.intro-progress span { display: block; height: 100%; background: #d49ab5; }
+.intro-skip {
+  color: #f1edf7;
+  border: 1px solid #ffffff50;
+  border-radius: 4px;
+  padding: 9px 17px;
+  background: transparent;
+  margin-top: 25px;
+  font-size: 12px;
+  cursor: pointer;
+}
+.intro-skip:hover { border-color: #d49ab5; }
+.intro-skip:focus-visible { outline-color: #c1a4d0; }
+.replay-intro {
+  padding: 0;
+  background: transparent;
+  border: 0;
+  color: var(--muted);
+  font-size: 11px;
+  cursor: pointer;
+}
+.replay-intro:hover { color: var(--maroon); }
+@media (hover: none), (pointer: coarse), (prefers-reduced-motion: reduce) {
+  .analytical-cursor { display: none; }
+  .analytical-field .math-formula { transition: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .replay-intro { display: none; }
+  .fingerprint-arc { transition: none; }
+}
