@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { motion } from "framer-motion";
 import {
   ArrowUpRight,
@@ -234,67 +234,458 @@ function StaticSkills() {
   );
 }
 
-function AsciiWord({ word, color }) {
+function AsciiLetter({ letter, color }) {
   const ref = useRef(null);
+  const [hovered, setHovered] = useState(false);
   useEffect(() => {
+    if (!hovered) return;
     const canvas = ref.current;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
+    const rect = canvas.getBoundingClientRect();
+    const w = Math.ceil(rect.width), h = Math.ceil(rect.height);
+    if (!w || !h) return;
+    const style = getComputedStyle(canvas.parentElement);
     const mask = document.createElement("canvas");
+    mask.width = w; mask.height = h;
     const m = mask.getContext("2d");
-    if (!m) return;
-    const font = "800 100px Manrope, Arial, sans-serif";
-    let cells = [], width = 0, height = 126;
-    let disposed = false;
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+    m.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+    m.textAlign = "center";
+    m.textBaseline = "alphabetic";
+    const metrics = m.measureText(letter);
+    const baseline = (h - metrics.fontBoundingBoxAscent - metrics.fontBoundingBoxDescent) / 2 + metrics.fontBoundingBoxAscent;
+    m.fillText(letter, w / 2, Number.isFinite(baseline) ? baseline : h * .8);
+    const pixels = m.getImageData(0, 0, w, h).data;
+    const dpr = Math.min(window.devicePixelRatio || 1, 3);
+    canvas.width = Math.ceil(w * dpr); canvas.height = Math.ceil(h * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const step = Math.max(3, parseFloat(style.fontSize) / 20);
     const symbols = "@#01%&+Σπμσβ";
     function draw() {
-      ctx.clearRect(0, 0, width, height);
-      ctx.font = "bold 5px monospace";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      const styles = getComputedStyle(canvas);
-      const base = styles.getPropertyValue(color).trim();
-      const accent = styles.getPropertyValue("--lavender").trim();
-      for (const [x, y] of cells) {
-        const flicker = !reduced.matches && Math.random() < 0.045;
-        ctx.fillStyle = flicker ? accent : base;
-        ctx.fillText(flicker ? symbols[Math.floor(Math.random() * symbols.length)] : "@", x, y);
-      }
-    }
-    function setup() {
-      if (disposed) return;
-      m.font = font;
-      width = Math.ceil(m.measureText(word).width) + 8;
-      mask.width = width; mask.height = height;
-      m.font = font;
-      m.textBaseline = "alphabetic";
-      m.fillText(word, 4, 96);
-      const pixels = m.getImageData(0, 0, width, height).data;
-      cells = [];
-      for (let y = 3; y < height; y += 5) {
-        for (let x = 3; x < width; x += 5) {
-          if (pixels[(y * width + x) * 4 + 3] > 120) cells.push([x, y]);
+      ctx.clearRect(0, 0, w, h);
+      ctx.font = `bold ${step}px monospace`;
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      for (let y = step / 2; y < h; y += step) {
+        for (let x = step / 2; x < w; x += step) {
+          if (pixels[(Math.floor(y) * w + Math.floor(x)) * 4 + 3] < 120) continue;
+          const flicker = Math.random() < .08;
+          ctx.fillStyle = style.getPropertyValue(flicker ? "--lavender" : color).trim();
+          ctx.fillText(flicker ? symbols[Math.floor(Math.random() * symbols.length)] : "@", x, y);
         }
       }
-      const dpr = Math.min(window.devicePixelRatio || 1, 3);
+    }
+    draw();
+    const timer = window.setInterval(draw, 100);
+    return () => window.clearInterval(timer);
+  }, [hovered, letter, color]);
+  return (
+    <span aria-hidden="true" onPointerEnter={event => {
+      if (event.pointerType === "mouse" && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) setHovered(true);
+    }} onPointerLeave={() => setHovered(false)} onPointerCancel={() => setHovered(false)}
+      style={{ position: "relative", display: "inline-block", color: `var(${color})`, letterSpacing: "inherit", whiteSpace: "pre" }}>
+      <span style={{ color: "inherit", display: "block", clipPath: hovered ? "inset(0 0 0 100%)" : "inset(0 0 0 0)", transition: "clip-path 180ms ease" }}>{letter}</span>
+      <canvas ref={ref} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", pointerEvents: "none", clipPath: hovered ? "inset(0 0 0 0)" : "inset(0 100% 0 0)", transition: "clip-path 180ms ease" }} />
+    </span>
+  );
+}
+
+function AsciiWord({ word, color }) {
+  return <span style={{ color: `var(${color})`, whiteSpace: "nowrap" }}>{Array.from(word).map((letter, i) => <AsciiLetter key={i} letter={letter} color={color} />)}</span>;
+}
+
+// A subtle, real-time coordinate field in the hero. All drawing stays off the
+// document's interactive layer, so links and the individual ASCII letters work normally.
+function AnalyticalField({ heroRef, theme }) {
+  const fieldRef = useRef(null);
+  const canvasRef = useRef(null);
+  const cursorRef = useRef(null);
+  const labelRef = useRef(null);
+
+  useEffect(() => {
+    const hero = heroRef.current;
+    const field = fieldRef.current;
+    const canvas = canvasRef.current;
+    const cursor = cursorRef.current;
+    const label = labelRef.current;
+    if (!hero || !field || !canvas || !cursor || !label) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const fine = window.matchMedia("(hover: hover) and (pointer: fine)");
+    const formulas = Array.from(field.querySelectorAll(".math-formula"));
+    let width = 0, height = 0, pointer = null, frame = 0;
+    let points = [];
+    const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+
+    function draw() {
+      frame = 0;
+      ctx.clearRect(0, 0, width, height);
+      const styles = getComputedStyle(document.documentElement);
+      const ink = styles.getPropertyValue("--purple").trim();
+      const accent = styles.getPropertyValue("--maroon").trim();
+      const active = pointer && fine.matches && !reduced.matches;
+      for (const point of points) {
+        let x = point.x, y = point.y, distance = Infinity;
+        if (active) {
+          const dx = x - pointer.x, dy = y - pointer.y;
+          distance = Math.hypot(dx, dy);
+          if (distance < 120) {
+            const force = (120 - distance) * 0.24;
+            x += dx / Math.max(distance, 1) * force;
+            y += dy / Math.max(distance, 1) * force;
+            ctx.globalAlpha = (1 - distance / 120) * 0.24;
+            ctx.strokeStyle = accent;
+            ctx.beginPath();
+            ctx.moveTo(pointer.x, pointer.y);
+            ctx.lineTo(x, y);
+            ctx.stroke();
+          }
+        }
+        ctx.globalAlpha = active && distance < 120 ? 0.55 : 0.16;
+        ctx.fillStyle = ink;
+        ctx.beginPath();
+        ctx.arc(x, y, active && distance < 120 ? 2 : 1.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      for (const formula of formulas) {
+        let tx = 0, ty = 0;
+        if (active) {
+          const dx = formula.offsetLeft + formula.offsetWidth / 2 - pointer.x;
+          const dy = formula.offsetTop + formula.offsetHeight / 2 - pointer.y;
+          const distance = Math.hypot(dx, dy);
+          if (distance < 150) {
+            const force = (150 - distance) * 0.25;
+            tx = dx / Math.max(distance, 1) * force;
+            ty = dy / Math.max(distance, 1) * force;
+          }
+        }
+        formula.style.transform = `translate(${tx}px, ${ty}px)`;
+      }
+
+      if (active && !pointer.control) {
+        cursor.dataset.visible = "true";
+        cursor.style.setProperty("--cursor-x", `${pointer.x}px`);
+        cursor.style.setProperty("--cursor-y", `${pointer.y}px`);
+        label.style.left = `${clamp(pointer.x + 13, 4, Math.max(4, width - 154))}px`;
+        label.style.top = `${clamp(pointer.y + 15, 4, Math.max(4, height - 29))}px`;
+        label.textContent = `x: ${(pointer.x / width).toFixed(2)}  y: ${(1 - pointer.y / height).toFixed(2)}`;
+      } else {
+        cursor.dataset.visible = "false";
+      }
+    }
+
+    function schedule() {
+      if (!frame) frame = requestAnimationFrame(draw);
+    }
+
+    function resize() {
+      const rect = hero.getBoundingClientRect();
+      width = rect.width;
+      height = rect.height;
+      if (!width || !height) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
       canvas.width = Math.ceil(width * dpr);
       canvas.height = Math.ceil(height * dpr);
-      canvas.style.width = `${width / 100}em`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      draw();
+      const step = width < 700 ? 54 : 46;
+      points = [];
+      for (let y = step / 2; y < height; y += step) {
+        for (let x = step / 2; x < width; x += step) {
+          // Deterministic, slightly perturbed grid (not real measurements).
+          points.push({
+            x: x + Math.sin(x * .17 + y * .13) * 9,
+            y: y + Math.cos(x * .11 - y * .16) * 9
+          });
+        }
+      }
+      pointer = null;
+      schedule();
     }
-    setup();
-    document.fonts?.ready.then(setup);
-    const timer = window.setInterval(draw, 120);
-    return () => { disposed = true; window.clearInterval(timer); };
-  }, [word, color]);
-  return <canvas ref={ref} aria-hidden="true" style={{ display: "block", maxWidth: "100%", maxHeight: "1.05em", objectFit: "contain", objectPosition: "left center", height: "auto" }} />;
+
+    function move(event) {
+      if (event.pointerType !== "mouse" || !fine.matches || reduced.matches) return;
+      const rect = hero.getBoundingClientRect();
+      pointer = {
+        x: clamp(event.clientX - rect.left, 0, width),
+        y: clamp(event.clientY - rect.top, 0, height),
+        // The normal pointer still appears on links, buttons and fingerprint rings.
+        control: Boolean(event.target.closest?.("a, button, input, [data-fingerprint-ring]"))
+      };
+      schedule();
+    }
+
+    function leave() { pointer = null; schedule(); }
+    const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(resize) : null;
+    observer?.observe(hero);
+    window.addEventListener("resize", resize);
+    window.addEventListener("scroll", leave, { passive: true });
+    hero.addEventListener("pointermove", move, { passive: true });
+    hero.addEventListener("pointerleave", leave);
+    hero.addEventListener("pointercancel", leave);
+    reduced.addEventListener?.("change", leave);
+    fine.addEventListener?.("change", leave);
+    resize();
+    return () => {
+      if (frame) cancelAnimationFrame(frame);
+      observer?.disconnect();
+      window.removeEventListener("resize", resize);
+      window.removeEventListener("scroll", leave);
+      hero.removeEventListener("pointermove", move);
+      hero.removeEventListener("pointerleave", leave);
+      hero.removeEventListener("pointercancel", leave);
+      reduced.removeEventListener?.("change", leave);
+      fine.removeEventListener?.("change", leave);
+      cursor.dataset.visible = "false";
+    };
+  }, [heroRef, theme]);
+
+  return (
+    <>
+      <div className="math-overlay analytical-field" ref={fieldRef} aria-hidden="true">
+        <div className="math-grid" />
+        <canvas className="data-point-canvas" ref={canvasRef} />
+        <span className="math-formula formula-1">Σ(xᵢ − μ)²</span>
+        <span className="math-formula formula-2">y = β₀ + β₁x</span>
+        <span className="math-formula formula-5">0.99</span>
+        <span className="math-formula formula-6">σ² = Var(X)</span>
+        <span className="math-formula formula-7">SELECT * FROM data;</span>
+        <span className="math-formula formula-8">0,1</span>
+        <span className="math-formula formula-9">n → ∞</span>
+      </div>
+      <div className="analytical-cursor" ref={cursorRef} data-visible="false" aria-hidden="true">
+        <i className="cursor-horizontal" />
+        <i className="cursor-vertical" />
+        <i className="cursor-dot" />
+        <span className="cursor-coordinates" ref={labelRef} />
+      </div>
+    </>
+  );
+}
+
+const fingerprintDimensions = [
+  { label: "Education", detail: "A foundation in Statistics and an ongoing MSc in Artificial Intelligence.", color: "--purple" },
+  { label: "Experience", detail: "Commercial analytics across FMCG, retail and industry.", color: "--maroon" },
+  { label: "Skills", detail: "Analytics, data modeling, business intelligence and reporting.", color: "--lavender" },
+  { label: "Research", detail: "AI-driven research and an IEEE publication.", color: "--purple" },
+  { label: "Projects", detail: "Selected dashboards and data visualization projects.", color: "--maroon" }
+];
+
+function DataFingerprint() {
+  const [selected, setSelected] = useState(null);
+  const [preview, setPreview] = useState(null);
+  const active = preview ?? selected;
+  return (
+    <div className="data-fingerprint">
+      <p className="fingerprint-label">PERSONAL DATA FINGERPRINT</p>
+      <svg className="fingerprint-rings" viewBox="0 0 300 300" aria-hidden="true" onPointerLeave={() => setPreview(null)}>
+        <circle cx="150" cy="150" r="139" fill="none" stroke="var(--line)" strokeDasharray="2 5" />
+        {fingerprintDimensions.map((dimension, i) => {
+          const radius = 59 + i * 17;
+          const isActive = active === i;
+          return (
+            <g key={dimension.label}>
+              <circle cx="150" cy="150" r={radius} fill="none" stroke="var(--line)" strokeWidth="10" />
+              <circle
+                cx="150" cy="150" r={radius} fill="none"
+                stroke={`var(${dimension.color})`}
+                pathLength="100"
+                strokeDasharray={["33 5 25 7 22 8", "22 5 45 5 15 8", "42 5 18 6 22 7", "28 6 24 6 29 7", "37 7 23 5 20 8"][i]}
+                strokeLinecap="round"
+                transform={`rotate(${-90 + i * 33} 150 150)`}
+                strokeWidth={isActive ? 12 : 8}
+                opacity={active === null || isActive ? 0.95 : 0.32}
+                className="fingerprint-arc"
+              />
+              <circle
+                cx="150" cy="150" r={radius} fill="none" stroke="transparent" strokeWidth="16"
+                data-fingerprint-ring="true"
+                className="fingerprint-hit"
+                onPointerEnter={event => { if (event.pointerType === "mouse") setPreview(i); }}
+                onPointerLeave={() => setPreview(null)}
+                onClick={() => setSelected(current => current === i ? null : i)}
+              />
+            </g>
+          );
+        })}
+        <text x="150" y="150" dominantBaseline="central" textAnchor="middle" className="fingerprint-monogram">F<tspan fill="var(--maroon)">.</tspan></text>
+      </svg>
+      <div className="fingerprint-key" aria-label="Explore the dimensions of my career">
+        {fingerprintDimensions.map((dimension, i) => (
+          <button
+            key={dimension.label}
+            type="button"
+            aria-pressed={selected === i}
+            className={active === i ? "fingerprint-key-active" : ""}
+            onPointerEnter={event => { if (event.pointerType === "mouse") setPreview(i); }}
+            onPointerLeave={() => setPreview(null)}
+            onFocus={() => setPreview(i)}
+            onBlur={() => setPreview(null)}
+            onClick={() => setSelected(current => current === i ? null : i)}
+          >
+            <span aria-hidden="true" style={{ background: `var(${dimension.color})` }} />
+            {dimension.label}
+          </button>
+        ))}
+      </div>
+      <div className="fingerprint-detail" aria-live="polite">
+        {active === null ? "Five dimensions of my analytical journey." : fingerprintDimensions[active].detail}
+      </div>
+    </div>
+  );
+}
+
+const chartNavItems = [["00", "Home", "#home"], ...navItems];
+const chartNavHeights = [25, 19, 22, 11, 15, 5];
+
+function TrendNavigation({ menuOpen, closeMenu }) {
+  const [position, setPosition] = useState({ index: 0, progress: 0 });
+  useEffect(() => {
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const scroll = window.scrollY;
+      const rootStyle = getComputedStyle(document.documentElement);
+      const scrollPadding = parseFloat(rootStyle.scrollPaddingTop) || 0;
+      const header = document.querySelector(".navbar")?.offsetHeight || 82;
+      const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+      const targets = chartNavItems.map(([, , hash]) => {
+        const el = document.getElementById(hash.slice(1));
+        if (!el) return Infinity;
+        const margin = parseFloat(getComputedStyle(el).scrollMarginTop) || 0;
+        const offset = Math.max(header, scrollPadding) + margin;
+        return Math.max(0, Math.min(maxScroll, scroll + el.getBoundingClientRect().top - offset));
+      });
+      let index = 0;
+      for (let i = 1; i < targets.length; i++) {
+        if (scroll + 2 >= targets[i]) index = i;
+      }
+      const next = targets[index + 1];
+      const fraction = Number.isFinite(next) && next > targets[index]
+        ? Math.max(0, Math.min(1, (scroll - targets[index]) / (next - targets[index])))
+        : 0;
+      const progress = Math.min(1, (index + fraction) / (chartNavItems.length - 1));
+      setPosition(current => current.index === index && Math.abs(current.progress - progress) < .001
+        ? current : { index, progress });
+    };
+    const schedule = () => { if (!frame) frame = requestAnimationFrame(update); };
+    const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(schedule) : null;
+    observer?.observe(document.body);
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    schedule();
+    return () => {
+      if (frame) cancelAnimationFrame(frame);
+      observer?.disconnect();
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+    };
+  }, []);
+
+  const points = chartNavHeights.map((y, i) => `${50 + i * 100},${y}`).join(" ");
+  const x = 50 + 500 * position.progress;
+  const segment = Math.min(4, Math.floor(position.progress * 5));
+  const t = position.progress * 5 - segment;
+  const y = chartNavHeights[segment] + t * (chartNavHeights[segment + 1] - chartNavHeights[segment]);
+  return (
+    <nav id="portfolio-navigation" aria-label="Portfolio sections" className={menuOpen ? "nav-links trend-navigation open" : "nav-links trend-navigation"}>
+      <svg viewBox="0 0 600 32" preserveAspectRatio="none" className="nav-trend-chart" aria-hidden="true">
+        <defs>
+          <clipPath id="nav-progress-clip"><rect x="0" y="0" width={x} height="32" /></clipPath>
+        </defs>
+        <polyline points={points} fill="none" stroke="var(--line)" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+        <polyline points={points} fill="none" stroke="var(--maroon)" strokeWidth="2" vectorEffect="non-scaling-stroke" clipPath="url(#nav-progress-clip)" />
+        <circle cx={x} cy={y} r="3" fill="var(--maroon)" />
+      </svg>
+      {chartNavItems.map(([number, label, link], i) => (
+        <a key={link} href={link} onClick={closeMenu} aria-current={position.index === i ? "location" : undefined}
+          style={{ "--nav-point-y": `${chartNavHeights[i]}px` }}>
+          <span className="nav-chart-dot" aria-hidden="true" />
+          <span className="nav-chart-number">{number}</span>
+          <span className="nav-chart-label">{label}</span>
+        </a>
+      ))}
+    </nav>
+  );
+}
+
+const introStages = ["Collecting data", "Processing information", "Extracting insights", "Visualizing results", "Ready to explore"];
+const INTRO_SESSION_KEY = "portfolio-statistical-intro-seen";
+
+function shouldShowStatisticalIntro() {
+  if (typeof window === "undefined" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return false;
+  try { return sessionStorage.getItem(INTRO_SESSION_KEY) !== "yes"; } catch { return true; }
+}
+
+function StatisticalIntro({ onDone }) {
+  const [progress, setProgress] = useState(0);
+  const skipRef = useRef(null);
+  useEffect(() => {
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    skipRef.current?.focus({ preventScroll: true });
+    let frame, start;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const finishIfReduced = () => { if (reduced.matches) onDone(); };
+    const tick = timestamp => {
+      if (start === undefined) start = timestamp;
+      const value = Math.min(100, Math.round((timestamp - start) / 16));
+      setProgress(value);
+      if (timestamp - start >= 1750) onDone();
+      else frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    const escape = event => { if (event.key === "Escape") onDone(); };
+    document.addEventListener("keydown", escape);
+    reduced.addEventListener?.("change", finishIfReduced);
+    return () => {
+      cancelAnimationFrame(frame);
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener("keydown", escape);
+      reduced.removeEventListener?.("change", finishIfReduced);
+    };
+  }, [onDone]);
+  const stage = Math.min(4, Math.floor(progress / 25));
+  return (
+    <div className="statistical-intro" role="dialog" aria-modal="true" aria-label="Portfolio introduction">
+      <div className="intro-panel">
+        <div className="intro-monogram">F<span>.</span></div>
+        <span className="intro-stage" role="status">{introStages[stage]}</span>
+        <div className="intro-percent" aria-hidden="true">{progress}<small>%</small></div>
+        <svg className="intro-plot" viewBox="0 0 320 64" aria-hidden="true">
+          <path d="M0 56 L50 48 L90 52 L135 31 L180 38 L230 18 L270 24 L320 4" fill="none" stroke="#ffffff25" strokeWidth="2" />
+          <path d="M0 56 L50 48 L90 52 L135 31 L180 38 L230 18 L270 24 L320 4" fill="none" stroke="#c1a4d0" strokeWidth="2" pathLength="100" strokeDasharray={`${progress} 100`} />
+        </svg>
+        <div className="intro-progress" role="progressbar" aria-label="Introduction progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}>
+          <span style={{ width: `${progress}%` }} />
+        </div>
+        <button ref={skipRef} className="intro-skip" type="button" onClick={onDone}>Skip intro</button>
+      </div>
+    </div>
+  );
 }
 
 function App() {
   const [menuOpen, setMenuOpen] = useState(false);
-  const [nameHovered, setNameHovered] = useState(false);
+  const heroRef = useRef(null);
+  const heroHeadingRef = useRef(null);
+  const resumeFocusRef = useRef(null);
+  const [showIntro, setShowIntro] = useState(shouldShowStatisticalIntro);
+  const finishIntro = useCallback(() => {
+    try { sessionStorage.setItem(INTRO_SESSION_KEY, "yes"); } catch { /* storage may be blocked */ }
+    setShowIntro(false);
+    requestAnimationFrame(() => {
+      (resumeFocusRef.current || heroHeadingRef.current)?.focus({ preventScroll: true });
+      resumeFocusRef.current = null;
+    });
+  }, []);
+  const replayIntro = () => {
+    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      resumeFocusRef.current = document.activeElement;
+      setShowIntro(true);
+    }
+  };
 
   const [theme, setTheme] = useState(() => {
     return localStorage.getItem("portfolio-theme") || "light";
@@ -312,7 +703,9 @@ function App() {
   }, [theme]);
 
   return (
-    <div>
+    <>
+      {showIntro && <StatisticalIntro onDone={finishIntro} />}
+      <div inert={showIntro ? true : undefined}>
       <header className="navbar">
         <a href="#home" className="brand">
           FOTOUN<span>.</span>
@@ -322,21 +715,13 @@ function App() {
           className="menu-toggle"
           onClick={() => setMenuOpen(!menuOpen)}
           aria-label="Toggle menu"
+          aria-expanded={menuOpen}
+          aria-controls="portfolio-navigation"
         >
           {menuOpen ? <X /> : <Menu />}
         </button>
 
-        <nav className={menuOpen ? "nav-links open" : "nav-links"}>
-          {navItems.map(([number, label, link]) => (
-            <a
-              key={number}
-              href={link}
-              onClick={() => setMenuOpen(false)}
-            >
-              <span>{number}</span> {label}
-            </a>
-          ))}
-        </nav>
+        <TrendNavigation menuOpen={menuOpen} closeMenu={() => setMenuOpen(false)} />
 
         <button
           className="theme-toggle"
@@ -350,62 +735,18 @@ function App() {
 
       <main>
         {/* HERO */}
-        <section className="hero page-width" id="home">
-          <div className="math-overlay" aria-hidden="true">
-
-  <span className="math-formula formula-1">
-    Σ(xᵢ − μ)²
-  </span>
-
-  <span className="math-formula formula-2">
-    y = β₀ + β₁x
-  </span>
-
-
-  <span className="math-formula formula-5">
-    0.99
-  </span>
-
-  <span className="math-formula formula-6">
-    σ² = Var(X)
-  </span>
-
-  <span className="math-formula formula-7">
-    SELECT * FROM data;
-  </span>
-
-  <span className="math-formula formula-8">
-    0,1
-  </span>
-
-  <span className="math-formula formula-9">
-    n → ∞
-  </span>
-</div>
+        <section className="hero page-width" id="home" ref={heroRef}>
+          <AnalyticalField heroRef={heroRef} theme={theme} />
           <div className="hero-content">
             <Reveal>
               <p className="eyebrow">
                 DATA ANALYTICS · BUSINESS INTELLIGENCE
               </p>
 
-              <h1 aria-label={profile.name}
-                onPointerEnter={(event) => {
-                  if (event.pointerType === "mouse" && window.matchMedia("(hover: hover) and (pointer: fine)").matches) setNameHovered(true);
-                }}
-                onPointerLeave={() => setNameHovered(false)}
-                onPointerCancel={() => setNameHovered(false)}
-                style={{ position: "relative" }}>
-                <span aria-hidden="true" style={{ color: "inherit", visibility: nameHovered ? "hidden" : "visible" }}>
-                  {profile.name.split(" ")[0]}
-                  <br />
-                  <span>{profile.name.split(" ").slice(1).join(" ")}</span>
-                </span>
-                {nameHovered && (
-                  <span aria-hidden="true" style={{ position: "absolute", inset: 0, display: "grid", gridTemplateRows: "1fr 1fr", alignItems: "center", pointerEvents: "none" }}>
-                    <AsciiWord word={profile.name.split(" ")[0]} color="--navy" />
-                    <AsciiWord word={profile.name.split(" ").slice(1).join(" ")} color="--maroon" />
-                  </span>
-                )}
+              <h1 aria-label={profile.name} tabIndex={-1} ref={heroHeadingRef}>
+                <AsciiWord word={profile.name.split(" ")[0]} color="--navy" />
+                <br />
+                <AsciiWord word={profile.name.split(" ").slice(1).join(" ")} color="--maroon" />
               </h1>
 
               <h2>{profile.title}</h2>
@@ -453,19 +794,10 @@ function App() {
 </div>
 
           <div className="hero-aside">
-  <div className="hero-mark">F<span>.</span></div>
-
-  <div
-    className="hero-location"
-    style={{
-      // Keep your existing styles here
-    }}
-  >
-    BASED IN JEDDAH, SAUDI ARABIA
-  </div>
-
-</div>
-</section>
+            <DataFingerprint />
+            <div className="hero-location">BASED IN {profile.location.toUpperCase()}</div>
+          </div>
+        </section>
         <SkillsTicker />
 
         <section className="section page-width" id="education">
@@ -988,9 +1320,11 @@ function App() {
           FOTOUN<span>.</span>
         </a>
         <p>© {new Date().getFullYear()} Fotoun Shaqra. All rights reserved.</p>
+        <button className="replay-intro" type="button" onClick={replayIntro}>Replay intro</button>
         <a href="#home">Back to top ↑</a>
       </footer>
-    </div>
+      </div>
+    </>
   );
 }
 
