@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from "react";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import {
   ArrowUpRight,
   Menu,
@@ -410,8 +410,8 @@ function AnalyticalField({ heroRef, theme }) {
       pointer = {
         x: clamp(event.clientX - rect.left, 0, width),
         y: clamp(event.clientY - rect.top, 0, height),
-        // The normal pointer still appears on links, buttons and distribution curves.
-        control: Boolean(event.target.closest?.("a, button, input, [data-distribution-curve]"))
+        // The normal pointer still appears on links and buttons.
+        control: Boolean(event.target.closest?.("a, button, input"))
       };
       schedule();
     }
@@ -463,102 +463,171 @@ function AnalyticalField({ heroRef, theme }) {
   );
 }
 
-// Illustrative Gaussian distributions: these are a visual metaphor for career
-// dimensions, not scores, measured probabilities or professional benchmarks.
-const distributionDimensions = [
-  { label: "Education", detail: "A foundation in Statistics and an ongoing MSc in Artificial Intelligence.", color: "--navy", mean: 79, sigma: 26 },
-  { label: "Experience", detail: "Commercial analytics across FMCG, retail and industry.", color: "--maroon", mean: 126, sigma: 35 },
-  { label: "Skills", detail: "Analytics, data modeling, business intelligence and reporting.", color: "--purple", mean: 171, sigma: 30 },
-  { label: "Research", detail: "AI-driven research and an IEEE publication.", color: "--lavender", mean: 215, sigma: 24 },
-  { label: "Projects", detail: "Selected dashboards and data visualization projects.", color: "--muted", mean: 277, sigma: 25 }
+// One deterministic, synthetic dataset folded into four visual forms.
+// The signature is decorative; the histogram and trend use the same sample points.
+const letterMasks = [
+  ["1111111","1111111","1100000","1100000","1111100","1111100","1100000","1100000","1100000"],
+  ["0111110","1111111","1100000","1100000","0111110","0000011","0000011","1111111","0111110"]
+];
+const signaturePoints = letterMasks.flatMap((rows, letter) =>
+  rows.flatMap((row, y) => Array.from(row).flatMap((bit, x) =>
+    bit === "1" ? [{ x: 66 + letter * 145 + x * 13.4, y: 37 + y * 19.2, letter }] : []
+  ))
+);
+const origamiSamples = signaturePoints.map((point, i) => {
+  const signal = 18 + 0.82 * i + 12 * Math.sin(i * .29) + 5 * Math.sin(i * 1.83);
+  return { value: Math.max(5, Math.min(95, signal)), predictor: (i * 37 % 101) / 100, ...point };
+});
+const origamiBins = Array(8).fill(0);
+const origamiPositions = origamiSamples.map((point, i) => {
+  const bin = Math.min(7, Math.floor(point.value / 100 * 8));
+  const stack = origamiBins[bin]++;
+  return {
+    signature: { x: point.x, y: point.y },
+    scatter: { x: 27 + point.predictor * 306, y: 209 - point.value * 1.82 },
+    histogram: { x: 27 + bin * 39 + 16, y: 213 - stack * 10 },
+    trend: { x: 23 + i * 314 / (origamiSamples.length - 1), y: 209 - point.value * 1.82 }
+  };
+});
+const origamiModes = [
+  { id: "signature", label: "Initials", description: "Data points form my initials." },
+  { id: "scatter", label: "Scatter", description: "The same sample viewed as relationships between variables." },
+  { id: "histogram", label: "Histogram", description: "The observations regroup into a frequency distribution." },
+  { id: "trend", label: "Trend", description: "The same observations ordered as a time series." }
 ];
 
-const baseline = 205;
-const plotStart = 14;
-const plotEnd = 346;
-const distributionCurves = distributionDimensions.map(dimension => {
-  const { mean, sigma } = dimension;
-  const peak = 3450 / sigma;
-  const pointAt = x => baseline - peak * Math.exp(-0.5 * Math.pow((x - mean) / sigma, 2));
-  const curve = Array.from({ length: 167 }, (_, i) => {
-    const x = plotStart + i * 2;
-    return `${i === 0 ? "M" : "L"}${x},${pointAt(x).toFixed(2)}`;
-  }).join(" ");
-  return { ...dimension, curve, area: `${curve} L${plotEnd},${baseline} L${plotStart},${baseline} Z`, peakY: pointAt(mean) };
-});
-
-function DataFingerprint() {
-  const [selected, setSelected] = useState(null);
+function DataOrigami() {
+  const [selected, setSelected] = useState("signature");
   const [preview, setPreview] = useState(null);
-  const active = preview ?? selected;
-  const activeCurve = active === null ? null : distributionCurves[active];
-
+  const reducedMotion = useReducedMotion();
+  const mode = preview ?? selected;
+  const chart = mode !== "signature";
   return (
-    <div className="data-fingerprint">
-      <p className="fingerprint-label">PERSONAL DATA FINGERPRINT</p>
-      <svg className="distribution-chart" viewBox="0 0 360 240" aria-hidden="true" onPointerLeave={() => setPreview(null)}>
-        {[45, 85, 125, 165, 205].map(y => (
-          <line key={y} x1={plotStart} y1={y} x2={plotEnd} y2={y}
-            stroke="var(--line)" strokeWidth="1" />
-        ))}
-        <path d={`M${plotStart} 26 V${baseline} H${plotEnd}`} fill="none"
-          stroke="var(--lavender)" strokeWidth="1.15" opacity=".75" />
-        {distributionCurves.map((dimension, i) => (
-          <path key={dimension.label} d={dimension.area} fill={`var(${dimension.color})`}
-            opacity={active === null ? 0.065 : active === i ? 0.15 : 0.015}
-            className="distribution-area" />
-        ))}
-        {distributionCurves.map((dimension, i) => (
-          <path key={dimension.label} d={dimension.curve}
-            fill="none" stroke={`var(${dimension.color})`}
-            strokeWidth={active === i ? 3.4 : 2.2}
-            strokeLinecap="round" strokeLinejoin="round"
-            opacity={active === null || active === i ? 0.98 : 0.22}
-            className="distribution-curve" />
-        ))}
-        {activeCurve && (
-          <g className="distribution-mean">
-            <line x1={activeCurve.mean} y1={activeCurve.peakY - 13}
-              x2={activeCurve.mean} y2={baseline}
-              stroke={`var(${activeCurve.color})`} strokeDasharray="3 4" opacity=".65"/>
-            <circle cx={activeCurve.mean} cy={activeCurve.peakY} r="4"
-              fill="var(--card-bg)" stroke={`var(${activeCurve.color})`} strokeWidth="2"/>
-            <text x={activeCurve.mean} y={baseline + 17} textAnchor="middle"
-              fill={`var(${activeCurve.color})`} fontSize="12">μ</text>
+    <div className="data-origami">
+      <p className="origami-label">DATA ORIGAMI</p>
+      <svg viewBox="0 0 360 238" className="origami-plot" role="img"
+        aria-label={origamiModes.find(item => item.id === mode).description}>
+        {chart && (
+          <g className="origami-grid">
+            {[27, 72, 117, 162, 209].map(y => <line key={y} x1="22" x2="338" y1={y} y2={y} stroke="var(--line)" />)}
+            <path d="M22 25 V218 H338" fill="none" stroke="var(--lavender)" strokeWidth="1" />
+            {mode === "trend" && <polyline
+              points={origamiPositions.map(p => `${p.trend.x},${p.trend.y}`).join(" ")}
+              fill="none" stroke="var(--maroon)" strokeWidth="1.3" opacity=".55" />}
+            {mode === "histogram" && origamiBins.map((count, bin) => (
+              <rect key={bin} x={27 + bin * 39 + 1} width="30"
+                y={219 - count * 10} height={count * 10} rx="2" fill="var(--purple)" opacity=".07" />
+            ))}
           </g>
         )}
-        {distributionCurves.map((dimension, i) => (
-          <path key={dimension.label} d={dimension.curve}
-            fill="none" stroke="transparent" strokeWidth="17"
-            className="distribution-hit" data-distribution-curve="true"
-            onPointerEnter={event => { if (event.pointerType === "mouse") setPreview(i); }}
-            onPointerLeave={() => setPreview(null)}
-            onClick={() => setSelected(current => current === i ? null : i)}
+        {origamiSamples.map((point, i) => (
+          <motion.circle key={i} initial={false}
+            animate={{ cx: origamiPositions[i][mode].x, cy: origamiPositions[i][mode].y,
+              r: mode === "signature" ? 4.8 : mode === "histogram" ? 4.1 : 3.25 }}
+            transition={reducedMotion ? { duration: 0 } : { type: "spring", stiffness: 85, damping: 17, mass: .72, delay: (i % 8) * .011 }}
+            fill={mode === "signature" ? (point.letter === 0 ? "var(--navy)" : "var(--maroon)") :
+              ["var(--purple)", "var(--maroon)", "var(--lavender)"][i % 3]}
+            opacity={mode === "signature" ? .92 : .88}
           />
         ))}
       </svg>
-      <div className="fingerprint-key" aria-label="Explore the dimensions of my career">
-        {distributionCurves.map((dimension, i) => (
-          <button
-            key={dimension.label}
-            type="button"
-            aria-pressed={selected === i}
-            className={active === i ? "fingerprint-key-active" : ""}
-            onPointerEnter={event => { if (event.pointerType === "mouse") setPreview(i); }}
+      <div className="origami-controls" aria-label="Transform the sample data">
+        {origamiModes.map(item => (
+          <button type="button" key={item.id} aria-pressed={selected === item.id}
+            className={mode === item.id ? "demo-selected" : ""}
+            onPointerEnter={event => { if (event.pointerType === "mouse") setPreview(item.id); }}
             onPointerLeave={() => setPreview(null)}
-            onFocus={() => setPreview(i)}
-            onBlur={() => setPreview(null)}
-            onClick={() => setSelected(current => current === i ? null : i)}
-          >
-            <span aria-hidden="true" style={{ background: `var(${dimension.color})` }} />
-            {dimension.label}
+            onFocus={() => setPreview(item.id)} onBlur={() => setPreview(null)}
+            onClick={() => setSelected(item.id)}>
+            {item.label}
           </button>
         ))}
       </div>
-      <div className="fingerprint-detail" aria-live="polite">
-        {activeCurve ? activeCurve.detail : "Five dimensions of my analytical journey."}
+      <p className="origami-description" aria-live="polite">{origamiModes.find(item => item.id === mode).description}</p>
+      <p className="demo-note">Illustrative, synthetic data.</p>
+    </div>
+  );
+}
+
+const weeklySales = [98, 104, 101, 107, 99, 42, 103, 108];
+const baselineSales = weeklySales.slice(0, 5).reduce((sum, value) => sum + value, 0) / 5;
+const anomalyIndex = weeklySales.indexOf(Math.min(...weeklySales));
+const anomalyDrop = (baselineSales - weeklySales[anomalyIndex]) / baselineSales * 100;
+
+const rQuote = value => JSON.stringify(String(value));
+const careerPreview = experience.slice(0, 3);
+const rCells = [
+  {
+    id: "summary", label: "Descriptive statistics",
+    code: `sales <- c(${weeklySales.join(", ")})\n\nmean(sales)\nmedian(sales)\nsd(sales)`,
+    dataType: "Simulated weekly sales"
+  },
+  {
+    id: "anomaly", label: "Anomaly analysis",
+    code: `sales <- c(${weeklySales.join(", ")})\n\nbaseline <- mean(sales[1:5])\nweek <- which.min(sales)\nchange <- (sales[week] - baseline) / baseline\n\nc(week = week, change_pct = round(change * 100, 1))`,
+    dataType: "Simulated weekly sales"
+  },
+  {
+    id: "career", label: "Explore my experience",
+    code: `experience <- data.frame(\n  role = c(${careerPreview.map(item => rQuote(item.title)).join(",\n           ")}),\n  company = c(${careerPreview.map(item => rQuote(item.organization)).join(",\n              ")})\n)\n\nhead(experience, 3)`,
+    dataType: "Portfolio experience"
+  }
+];
+
+function RNotebook() {
+  const [selected, setSelected] = useState("summary");
+  const [result, setResult] = useState(null);
+  const cell = rCells.find(item => item.id === selected);
+  const runCell = () => {
+    if (selected === "career") {
+      setResult({ type: "career" });
+    } else if (selected === "summary") {
+      const mean = weeklySales.reduce((sum, value) => sum + value, 0) / weeklySales.length;
+      const ordered = [...weeklySales].sort((a, b) => a - b);
+      const median = (ordered[3] + ordered[4]) / 2;
+      const sd = Math.sqrt(weeklySales.reduce((sum, value) => sum + (value - mean) ** 2, 0) / (weeklySales.length - 1));
+      setResult({ type: "text", value: `> mean(sales)\n[1] ${mean.toFixed(2)}\n\n> median(sales)\n[1] ${median.toFixed(2)}\n\n> sd(sales)\n[1] ${sd.toFixed(2)}` });
+    } else {
+      setResult({ type: "text", value: `      week change_pct\n         ${anomalyIndex + 1}      -${anomalyDrop.toFixed(1)}` });
+    }
+  };
+  return (
+    <div className="r-notebook-section" aria-labelledby="r-notebook-title">
+      <div className="demo-section-heading"><h3 id="r-notebook-title">My R Notebook</h3>
+        <p>A small look at statistical thinking in code. Choose an example and run the preview.</p>
       </div>
-      <p className="distribution-note">Illustrative distributions, not measured metrics.</p>
+      <div className="r-notebook">
+        <div className="r-notebook-toolbar">
+          <span className="r-language-mark">R</span>
+          <span>portfolio_analysis.R</span>
+          <span className="r-toolbar-kind">R examples</span>
+        </div>
+        <div className="r-cell-selector" aria-label="Choose R example">
+          {rCells.map(item => (
+            <button key={item.id} type="button" aria-pressed={selected === item.id}
+              className={selected === item.id ? "demo-selected" : ""}
+              onClick={() => { setSelected(item.id); setResult(null); }}>{item.label}</button>
+          ))}
+        </div>
+        <div className="r-notebook-columns">
+          <div className="r-code-panel">
+            <div className="r-panel-heading"><span>{cell.dataType}</span><button type="button" className="r-run" onClick={runCell}>▶ Run cell</button></div>
+            <pre tabIndex={0}><code>{cell.code}</code></pre>
+          </div>
+          <div className="r-result-panel">
+            <div className="r-panel-heading"><span>Output</span></div>
+            <div className="r-result" aria-live="polite">
+              {result === null ? <p className="r-empty">Run the cell to see the result.</p> :
+                result.type === "career" ? (
+                  <div className="r-table-wrap"><table><thead><tr><th>Role</th><th>Company</th></tr></thead>
+                    <tbody>{careerPreview.map((item, i) => <tr key={i}><td>{item.title}</td><td>{item.organization}</td></tr>)}</tbody>
+                  </table></div>
+                ) : <pre>{result.value}</pre>}
+            </div>
+          </div>
+        </div>
+        <p className="r-notebook-note">Browser-calculated previews of valid R examples. This is not a live R runtime; you can copy the code into R or RStudio.</p>
+      </div>
     </div>
   );
 }
@@ -821,7 +890,7 @@ function App() {
 </div>
 
           <div className="hero-aside">
-            <DataFingerprint />
+            <DataOrigami />
             <div className="hero-location">BASED IN {profile.location.toUpperCase()}</div>
           </div>
         </section>
@@ -1155,6 +1224,7 @@ function App() {
 
           
             <StaticSkills />
+            <RNotebook />
           </div> {/* closes Skills page-width */}
 
         </section>
