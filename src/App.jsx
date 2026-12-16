@@ -410,8 +410,8 @@ function AnalyticalField({ heroRef, theme }) {
       pointer = {
         x: clamp(event.clientX - rect.left, 0, width),
         y: clamp(event.clientY - rect.top, 0, height),
-        // The normal pointer still appears on links, buttons and fingerprint rings.
-        control: Boolean(event.target.closest?.("a, button, input, [data-fingerprint-ring]"))
+        // The normal pointer still appears on links, buttons and distribution curves.
+        control: Boolean(event.target.closest?.("a, button, input, [data-distribution-curve]"))
       };
       schedule();
     }
@@ -448,7 +448,6 @@ function AnalyticalField({ heroRef, theme }) {
         <canvas className="data-point-canvas" ref={canvasRef} />
         <span className="math-formula formula-1">Σ(xᵢ − μ)²</span>
         <span className="math-formula formula-2">y = β₀ + β₁x</span>
-        <span className="math-formula formula-5">0.99</span>
         <span className="math-formula formula-6">σ² = Var(X)</span>
         <span className="math-formula formula-7">SELECT * FROM data;</span>
         <span className="math-formula formula-8">0,1</span>
@@ -464,55 +463,82 @@ function AnalyticalField({ heroRef, theme }) {
   );
 }
 
-const fingerprintDimensions = [
-  { label: "Education", detail: "A foundation in Statistics and an ongoing MSc in Artificial Intelligence.", color: "--purple" },
-  { label: "Experience", detail: "Commercial analytics across FMCG, retail and industry.", color: "--maroon" },
-  { label: "Skills", detail: "Analytics, data modeling, business intelligence and reporting.", color: "--lavender" },
-  { label: "Research", detail: "AI-driven research and an IEEE publication.", color: "--purple" },
-  { label: "Projects", detail: "Selected dashboards and data visualization projects.", color: "--maroon" }
+// Illustrative Gaussian distributions: these are a visual metaphor for career
+// dimensions, not scores, measured probabilities or professional benchmarks.
+const distributionDimensions = [
+  { label: "Education", detail: "A foundation in Statistics and an ongoing MSc in Artificial Intelligence.", color: "--navy", mean: 79, sigma: 26 },
+  { label: "Experience", detail: "Commercial analytics across FMCG, retail and industry.", color: "--maroon", mean: 126, sigma: 35 },
+  { label: "Skills", detail: "Analytics, data modeling, business intelligence and reporting.", color: "--purple", mean: 171, sigma: 30 },
+  { label: "Research", detail: "AI-driven research and an IEEE publication.", color: "--lavender", mean: 215, sigma: 24 },
+  { label: "Projects", detail: "Selected dashboards and data visualization projects.", color: "--muted", mean: 277, sigma: 25 }
 ];
+
+const baseline = 205;
+const plotStart = 14;
+const plotEnd = 346;
+const distributionCurves = distributionDimensions.map(dimension => {
+  const { mean, sigma } = dimension;
+  const peak = 3450 / sigma;
+  const pointAt = x => baseline - peak * Math.exp(-0.5 * Math.pow((x - mean) / sigma, 2));
+  const curve = Array.from({ length: 167 }, (_, i) => {
+    const x = plotStart + i * 2;
+    return `${i === 0 ? "M" : "L"}${x},${pointAt(x).toFixed(2)}`;
+  }).join(" ");
+  return { ...dimension, curve, area: `${curve} L${plotEnd},${baseline} L${plotStart},${baseline} Z`, peakY: pointAt(mean) };
+});
 
 function DataFingerprint() {
   const [selected, setSelected] = useState(null);
   const [preview, setPreview] = useState(null);
   const active = preview ?? selected;
+  const activeCurve = active === null ? null : distributionCurves[active];
+
   return (
     <div className="data-fingerprint">
       <p className="fingerprint-label">PERSONAL DATA FINGERPRINT</p>
-      <svg className="fingerprint-rings" viewBox="0 0 300 300" aria-hidden="true" onPointerLeave={() => setPreview(null)}>
-        <circle cx="150" cy="150" r="139" fill="none" stroke="var(--line)" strokeDasharray="2 5" />
-        {fingerprintDimensions.map((dimension, i) => {
-          const radius = 59 + i * 17;
-          const isActive = active === i;
-          return (
-            <g key={dimension.label}>
-              <circle cx="150" cy="150" r={radius} fill="none" stroke="var(--line)" strokeWidth="10" />
-              <circle
-                cx="150" cy="150" r={radius} fill="none"
-                stroke={`var(${dimension.color})`}
-                pathLength="100"
-                strokeDasharray={["33 5 25 7 22 8", "22 5 45 5 15 8", "42 5 18 6 22 7", "28 6 24 6 29 7", "37 7 23 5 20 8"][i]}
-                strokeLinecap="round"
-                transform={`rotate(${-90 + i * 33} 150 150)`}
-                strokeWidth={isActive ? 12 : 8}
-                opacity={active === null || isActive ? 0.95 : 0.32}
-                className="fingerprint-arc"
-              />
-              <circle
-                cx="150" cy="150" r={radius} fill="none" stroke="transparent" strokeWidth="16"
-                data-fingerprint-ring="true"
-                className="fingerprint-hit"
-                onPointerEnter={event => { if (event.pointerType === "mouse") setPreview(i); }}
-                onPointerLeave={() => setPreview(null)}
-                onClick={() => setSelected(current => current === i ? null : i)}
-              />
-            </g>
-          );
-        })}
-        <text x="150" y="150" dominantBaseline="central" textAnchor="middle" className="fingerprint-monogram">F<tspan fill="var(--maroon)">.</tspan></text>
+      <svg className="distribution-chart" viewBox="0 0 360 240" aria-hidden="true" onPointerLeave={() => setPreview(null)}>
+        {[45, 85, 125, 165, 205].map(y => (
+          <line key={y} x1={plotStart} y1={y} x2={plotEnd} y2={y}
+            stroke="var(--line)" strokeWidth="1" />
+        ))}
+        <path d={`M${plotStart} 26 V${baseline} H${plotEnd}`} fill="none"
+          stroke="var(--lavender)" strokeWidth="1.15" opacity=".75" />
+        {distributionCurves.map((dimension, i) => (
+          <path key={dimension.label} d={dimension.area} fill={`var(${dimension.color})`}
+            opacity={active === null ? 0.065 : active === i ? 0.15 : 0.015}
+            className="distribution-area" />
+        ))}
+        {distributionCurves.map((dimension, i) => (
+          <path key={dimension.label} d={dimension.curve}
+            fill="none" stroke={`var(${dimension.color})`}
+            strokeWidth={active === i ? 3.4 : 2.2}
+            strokeLinecap="round" strokeLinejoin="round"
+            opacity={active === null || active === i ? 0.98 : 0.22}
+            className="distribution-curve" />
+        ))}
+        {activeCurve && (
+          <g className="distribution-mean">
+            <line x1={activeCurve.mean} y1={activeCurve.peakY - 13}
+              x2={activeCurve.mean} y2={baseline}
+              stroke={`var(${activeCurve.color})`} strokeDasharray="3 4" opacity=".65"/>
+            <circle cx={activeCurve.mean} cy={activeCurve.peakY} r="4"
+              fill="var(--card-bg)" stroke={`var(${activeCurve.color})`} strokeWidth="2"/>
+            <text x={activeCurve.mean} y={baseline + 17} textAnchor="middle"
+              fill={`var(${activeCurve.color})`} fontSize="12">μ</text>
+          </g>
+        )}
+        {distributionCurves.map((dimension, i) => (
+          <path key={dimension.label} d={dimension.curve}
+            fill="none" stroke="transparent" strokeWidth="17"
+            className="distribution-hit" data-distribution-curve="true"
+            onPointerEnter={event => { if (event.pointerType === "mouse") setPreview(i); }}
+            onPointerLeave={() => setPreview(null)}
+            onClick={() => setSelected(current => current === i ? null : i)}
+          />
+        ))}
       </svg>
       <div className="fingerprint-key" aria-label="Explore the dimensions of my career">
-        {fingerprintDimensions.map((dimension, i) => (
+        {distributionCurves.map((dimension, i) => (
           <button
             key={dimension.label}
             type="button"
@@ -530,8 +556,9 @@ function DataFingerprint() {
         ))}
       </div>
       <div className="fingerprint-detail" aria-live="polite">
-        {active === null ? "Five dimensions of my analytical journey." : fingerprintDimensions[active].detail}
+        {activeCurve ? activeCurve.detail : "Five dimensions of my analytical journey."}
       </div>
+      <p className="distribution-note">Illustrative distributions, not measured metrics.</p>
     </div>
   );
 }
@@ -981,48 +1008,6 @@ function App() {
                 <div className="kpi-label">Dashboards Built</div>
               </article>
             </Reveal>
-          </div>
-          {/* Decorative trend line */}
-          <div
-            aria-hidden="true"
-            className="about-chart-motif"
-            style={{
-              width: "100%",
-              minWidth: 0,
-              height: "112px",
-              marginTop: "3.5rem",
-              overflow: "hidden",
-              opacity: 0.42
-            }}
-          >
-            <svg
-              viewBox="0 0 1100 112"
-              preserveAspectRatio="none"
-              role="presentation"
-              style={{ width: "100%", height: "100%", display: "block" }}
-            >
-              <defs>
-                <linearGradient id="chartFade" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="var(--purple)" stopOpacity="0.22" />
-                  <stop offset="100%" stopColor="var(--purple)" stopOpacity="0" />
-                </linearGradient>
-              </defs>
-              <path
-                d="M0 88 C75 84 95 70 150 76 S235 94 290 62 S380 73 430 48 S520 62 575 38 S665 53 720 29 S815 49 865 20 S965 40 1010 14 S1070 20 1100 8 L1100 112 L0 112 Z"
-                fill="url(#chartFade)"
-              />
-              <path
-                d="M0 88 C75 84 95 70 150 76 S235 94 290 62 S380 73 430 48 S520 62 575 38 S665 53 720 29 S815 49 865 20 S965 40 1010 14 S1070 20 1100 8"
-                fill="none"
-                stroke="var(--purple)"
-                strokeWidth="2"
-                vectorEffect="non-scaling-stroke"
-              />
-              <circle cx="290" cy="62" r="3.5" fill="var(--purple)" />
-              <circle cx="575" cy="38" r="3.5" fill="var(--purple)" />
-              <circle cx="865" cy="20" r="3.5" fill="var(--purple)" />
-              <circle cx="1010" cy="14" r="3.5" fill="var(--purple)" />
-            </svg>
           </div>
         </section>
 
