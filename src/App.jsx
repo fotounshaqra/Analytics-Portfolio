@@ -289,11 +289,12 @@ function AsciiWord({ word, color }) {
     const timer = window.setInterval(draw, 120);
     return () => { disposed = true; window.clearInterval(timer); };
   }, [word, color]);
-  return <canvas ref={ref} aria-hidden="true" style={{ display: "block", maxWidth: "100%", height: "auto" }} />;
+  return <canvas ref={ref} aria-hidden="true" style={{ display: "block", maxWidth: "100%", maxHeight: "1.05em", objectFit: "contain", objectPosition: "left center", height: "auto" }} />;
 }
 
 function App() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [nameHovered, setNameHovered] = useState(false);
 
   const [theme, setTheme] = useState(() => {
     return localStorage.getItem("portfolio-theme") || "light";
@@ -387,9 +388,24 @@ function App() {
                 DATA ANALYTICS · BUSINESS INTELLIGENCE
               </p>
 
-              <h1 aria-label={profile.name} style={{ letterSpacing: "normal", lineHeight: 1 }}>
-                <AsciiWord word={profile.name.split(" ")[0]} color="--navy" />
-                <AsciiWord word={profile.name.split(" ").slice(1).join(" ") + "."} color="--maroon" />
+              <h1 aria-label={profile.name}
+                onPointerEnter={(event) => {
+                  if (event.pointerType === "mouse" && window.matchMedia("(hover: hover) and (pointer: fine)").matches) setNameHovered(true);
+                }}
+                onPointerLeave={() => setNameHovered(false)}
+                onPointerCancel={() => setNameHovered(false)}
+                style={{ position: "relative" }}>
+                <span aria-hidden="true" style={{ color: "inherit", visibility: nameHovered ? "hidden" : "visible" }}>
+                  {profile.name.split(" ")[0]}
+                  <br />
+                  <span>{profile.name.split(" ").slice(1).join(" ")}</span>
+                </span>
+                {nameHovered && (
+                  <span aria-hidden="true" style={{ position: "absolute", inset: 0, display: "grid", gridTemplateRows: "1fr 1fr", alignItems: "center", pointerEvents: "none" }}>
+                    <AsciiWord word={profile.name.split(" ")[0]} color="--navy" />
+                    <AsciiWord word={profile.name.split(" ").slice(1).join(" ")} color="--maroon" />
+                  </span>
+                )}
               </h1>
 
               <h2>{profile.title}</h2>
