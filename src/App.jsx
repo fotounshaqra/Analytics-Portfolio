@@ -640,6 +640,108 @@ function StatisticalIntro({ onDone }) {
   );
 }
 
+const MONTE_CARLO_LIMIT = 1200;
+
+// Uniform random observations in the square [-1, 1] × [-1, 1].
+function sampleMonteCarlo(count) {
+  return Array.from({ length: count }, () => {
+    const x = Math.random() * 2 - 1;
+    const y = Math.random() * 2 - 1;
+    return { x, y, inside: x * x + y * y <= 1 };
+  });
+}
+
+function MonteCarlo({ active }) {
+  const [reducedMotion, setReducedMotion] = useState(() =>
+    typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  );
+  const [points, setPoints] = useState(() => sampleMonteCarlo(reducedMotion ? MONTE_CARLO_LIMIT : 60));
+  const [paused, setPaused] = useState(false);
+  const [visible, setVisible] = useState(true);
+  const panelRef = useRef(null);
+  const finished = points.length >= MONTE_CARLO_LIMIT;
+  const inside = points.reduce((count, point) => count + Number(point.inside), 0);
+  const estimate = 4 * inside / points.length;
+
+  useEffect(() => {
+    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const change = () => setReducedMotion(query.matches);
+    query.addEventListener?.("change", change);
+    const observer = typeof IntersectionObserver !== "undefined"
+      ? new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting), { threshold: 0.1 })
+      : null;
+    if (panelRef.current) observer?.observe(panelRef.current);
+    return () => {
+      query.removeEventListener?.("change", change);
+      observer?.disconnect();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (finished) return;
+    if (reducedMotion) {
+      setPoints(previous => [...previous, ...sampleMonteCarlo(MONTE_CARLO_LIMIT - previous.length)]);
+      return;
+    }
+    if (!active || !visible || paused) return;
+    const timer = window.setInterval(() => {
+      setPoints(previous => [
+        ...previous,
+        ...sampleMonteCarlo(Math.min(20, MONTE_CARLO_LIMIT - previous.length))
+      ]);
+    }, 125);
+    return () => window.clearInterval(timer);
+  }, [active, finished, paused, reducedMotion, visible]);
+
+  const restart = () => {
+    setPoints(sampleMonteCarlo(reducedMotion ? MONTE_CARLO_LIMIT : 60));
+    setPaused(false);
+  };
+
+  return (
+    <figure className="monte-carlo" ref={panelRef} aria-labelledby="monte-carlo-title">
+      <figcaption id="monte-carlo-title">Monte Carlo simulation</figcaption>
+      <svg className="monte-carlo-plot" viewBox="0 0 244 244" role="img"
+        aria-label="Random samples in a square. Burgundy dots are inside the inscribed circle and lavender dots are outside. The ratio estimates pi.">
+        {[12, 56, 100, 144, 188, 232].map(coordinate => (
+          <g key={coordinate} className="monte-grid">
+            <line x1={coordinate} y1="12" x2={coordinate} y2="232" />
+            <line x1="12" y1={coordinate} x2="232" y2={coordinate} />
+          </g>
+        ))}
+        <rect x="12" y="12" width="220" height="220" className="monte-square" />
+        <circle cx="122" cy="122" r="110" className="monte-circle" />
+        <g aria-hidden="true">
+          {points.map((p, i) => (
+            <circle key={i} cx={122 + p.x * 110} cy={122 + p.y * 110}
+              r="1.55" className={p.inside ? "monte-inside" : "monte-outside"} />
+          ))}
+        </g>
+      </svg>
+      <div className="monte-estimate" aria-live="off">
+        <span>π ≈</span> <strong>{estimate.toFixed(3)}</strong>
+      </div>
+      <div className="monte-formula">4 × points inside / total points</div>
+      <div className="monte-stats" aria-live="off">
+        <span><i className="monte-key monte-key-inside" /> Inside <strong>{inside.toLocaleString("en-US")}</strong></span>
+        <span><i className="monte-key monte-key-outside" /> Outside <strong>{(points.length - inside).toLocaleString("en-US")}</strong></span>
+        <span>n = <strong>{points.length.toLocaleString("en-US")}</strong></span>
+      </div>
+      <div className="monte-controls">
+        {!finished && !reducedMotion && (
+          <button type="button" onClick={() => setPaused(value => !value)}
+            aria-label={paused ? "Resume simulation" : "Pause simulation"}>
+            {paused ? "Resume" : "Pause"}
+          </button>
+        )}
+        <button type="button" onClick={restart} aria-label="Restart simulation">
+          {finished ? "New run" : "Restart"}
+        </button>
+      </div>
+    </figure>
+  );
+}
+
 function App() {
   const [menuOpen, setMenuOpen] = useState(false);
   const heroRef = useRef(null);
@@ -768,7 +870,7 @@ function App() {
 </div>
 
           <div className="hero-aside">
-            <div className="hero-mark" aria-hidden="true">F<span>.</span></div>
+            <MonteCarlo active={!showIntro} />
             <div className="hero-location">BASED IN {profile.location.toUpperCase()}</div>
           </div>
         </section>
