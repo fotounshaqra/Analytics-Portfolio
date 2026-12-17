@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from "react";
-import { motion, useReducedMotion } from "framer-motion";
+import { motion } from "framer-motion";
 import {
   ArrowUpRight,
   Menu,
@@ -83,82 +83,6 @@ function SectionHeading({ number, title, description }) {
   );
 }
 
-
-// Animated experience pie chart — self-contained, no additional imports.
-function ExperiencePie() {
-  const segments = [
-    { label: "FMCG", color: "#894969", path: "M120 120 L120 20 A100 100 0 1 1 20 120 Z" },
-    { label: "Retail", color: "#B99AD6", path: "M120 120 L20 120 A100 100 0 0 1 120 20 Z" },
-  ];
-
-  return (
-    <motion.aside
-      className="experience-pie-overlay"
-      aria-label="Illustrative industry experience: FMCG and Retail"
-      initial="hidden"
-      whileInView="visible"
-      viewport={{ once: true, amount: 0.25 }}
-      style={{ flex: "0 1 260px", width: "100%", maxWidth: 260, margin: "20px auto", textAlign: "center" }}
-    >
-      <motion.h3
-  className="experience-pie-title"
-  variants={{
-    hidden: { opacity: 0, y: 12 },
-    visible: { opacity: 1, y: 0 }
-  }}
-  transition={{ duration: 0.6 }}
->
-  Sectors I've Worked In
-</motion.h3>
-      <motion.svg
-        viewBox="0 0 240 240"
-        role="img"
-        aria-label="Animated pie chart representing FMCG and Retail experience"
-        style={{ display: "block", width: "100%", height: "auto", overflow: "visible" }}
-        variants={{
-          hidden: { opacity: 0, rotate: -35, scale: 0.8 },
-          visible: { opacity: 1, rotate: 0, scale: 1 },
-        }}
-        transition={{ duration: 1.2, ease: [0.22, 1, 0.36, 1] }}
-      >
-        {segments.map((segment, index) => (
-          <motion.path
-            key={segment.label}
-            d={segment.path}
-            fill={segment.color}
-            stroke={segment.color}
-            strokeWidth="1"
-            variants={{
-              hidden: { opacity: 0, scale: 0.4 },
-              visible: { opacity: 1, scale: 1 },
-            }}
-            style={{ transformOrigin: "120px 120px" }}
-            transition={{
-              delay: 0.15 + index * 0.35,
-              duration: 1.1,
-              ease: [0.22, 1, 0.36, 1],
-            }}
-          >
-            <title>{segment.label}</title>
-          </motion.path>
-        ))}
-      </motion.svg>
-      <motion.div
-        className="experience-pie-legend"
-        variants={{ hidden: { opacity: 0, y: 12 }, visible: { opacity: 1, y: 0 } }}
-        transition={{ delay: 1.1, duration: 0.6 }}
-        style={{ display: "flex", justifyContent: "center", flexWrap: "wrap", gap: 18, marginTop: 12, fontSize: 13 }}
-      >
-        {segments.map((segment) => (
-          <span key={segment.label} style={{ display: "inline-flex", alignItems: "center", gap: 7 }}>
-            <span aria-hidden="true" style={{ width: 11, height: 11, borderRadius: "50%", background: segment.color }} />
-            {segment.label}
-          </span>
-        ))}
-      </motion.div>
-    </motion.aside>
-  );
-}
 
 const skills = originalSkills.map(group =>
   group.category === "Data Management" || group.category === "Data Management & Modeling"
@@ -463,96 +387,40 @@ function AnalyticalField({ heroRef, theme }) {
   );
 }
 
-// One deterministic, synthetic dataset folded into four visual forms.
-// The signature is decorative; the histogram and trend use the same sample points.
-const letterMasks = [
-  ["1111111","1111111","1100000","1100000","1111100","1111100","1100000","1100000","1100000"],
-  ["0111110","1111111","1100000","1100000","0111110","0000011","0000011","1111111","0111110"]
+const weeklySales = [98, 104, 101, 107, 99, 42, 103, 108];
+// Counts of roles with disclosed sectors, excluding the confidential role.
+const sectorData = [
+  { name: "FMCG", count: 3, color: "#894969" },
+  { name: "Retail", count: 1, color: "#B99AD6" }
 ];
-const signaturePoints = letterMasks.flatMap((rows, letter) =>
-  rows.flatMap((row, y) => Array.from(row).flatMap((bit, x) =>
-    bit === "1" ? [{ x: 66 + letter * 145 + x * 13.4, y: 37 + y * 19.2, letter }] : []
-  ))
-);
-const origamiSamples = signaturePoints.map((point, i) => {
-  const signal = 18 + 0.82 * i + 12 * Math.sin(i * .29) + 5 * Math.sin(i * 1.83);
-  return { value: Math.max(5, Math.min(95, signal)), predictor: (i * 37 % 101) / 100, ...point };
-});
-const origamiBins = Array(8).fill(0);
-const origamiPositions = origamiSamples.map((point, i) => {
-  const bin = Math.min(7, Math.floor(point.value / 100 * 8));
-  const stack = origamiBins[bin]++;
-  return {
-    signature: { x: point.x, y: point.y },
-    scatter: { x: 27 + point.predictor * 306, y: 209 - point.value * 1.82 },
-    histogram: { x: 27 + bin * 39 + 16, y: 213 - stack * 10 },
-    trend: { x: 23 + i * 314 / (origamiSamples.length - 1), y: 209 - point.value * 1.82 }
-  };
-});
-const origamiModes = [
-  { id: "signature", label: "Initials", description: "Data points form my initials." },
-  { id: "scatter", label: "Scatter", description: "The same sample viewed as relationships between variables." },
-  { id: "histogram", label: "Histogram", description: "The observations regroup into a frequency distribution." },
-  { id: "trend", label: "Trend", description: "The same observations ordered as a time series." }
-];
+const sectorTotal = sectorData.reduce((sum, sector) => sum + sector.count, 0);
 
-function DataOrigami() {
-  const [selected, setSelected] = useState("signature");
-  const [preview, setPreview] = useState(null);
-  const reducedMotion = useReducedMotion();
-  const mode = preview ?? selected;
-  const chart = mode !== "signature";
+function SectorPie() {
+  let offset = 0;
+  const stops = sectorData.map(sector => {
+    const start = offset;
+    offset += sector.count / sectorTotal * 100;
+    return `${sector.color} ${start}% ${offset}%`;
+  });
   return (
-    <div className="data-origami">
-      <p className="origami-label">DATA ORIGAMI</p>
-      <svg viewBox="0 0 360 238" className="origami-plot" role="img"
-        aria-label={origamiModes.find(item => item.id === mode).description}>
-        {chart && (
-          <g className="origami-grid">
-            {[27, 72, 117, 162, 209].map(y => <line key={y} x1="22" x2="338" y1={y} y2={y} stroke="var(--line)" />)}
-            <path d="M22 25 V218 H338" fill="none" stroke="var(--lavender)" strokeWidth="1" />
-            {mode === "trend" && <polyline
-              points={origamiPositions.map(p => `${p.trend.x},${p.trend.y}`).join(" ")}
-              fill="none" stroke="var(--maroon)" strokeWidth="1.3" opacity=".55" />}
-            {mode === "histogram" && origamiBins.map((count, bin) => (
-              <rect key={bin} x={27 + bin * 39 + 1} width="30"
-                y={219 - count * 10} height={count * 10} rx="2" fill="var(--purple)" opacity=".07" />
-            ))}
-          </g>
-        )}
-        {origamiSamples.map((point, i) => (
-          <motion.circle key={i} initial={false}
-            animate={{ cx: origamiPositions[i][mode].x, cy: origamiPositions[i][mode].y,
-              r: mode === "signature" ? 4.8 : mode === "histogram" ? 4.1 : 3.25 }}
-            transition={reducedMotion ? { duration: 0 } : { type: "spring", stiffness: 85, damping: 17, mass: .72, delay: (i % 8) * .011 }}
-            fill={mode === "signature" ? (point.letter === 0 ? "var(--navy)" : "var(--maroon)") :
-              ["var(--purple)", "var(--maroon)", "var(--lavender)"][i % 3]}
-            opacity={mode === "signature" ? .92 : .88}
-          />
+    <figure className="r-sector-figure">
+      <div className="r-sector-pie" role="img"
+        aria-label={sectorData.map(sector => `${sector.name}: ${sector.count} roles (${sector.count / sectorTotal * 100}%)`).join(", ")}
+        style={{ background: `conic-gradient(${stops.join(", ")})` }}
+      />
+      <ul className="r-sector-legend">
+        {sectorData.map(sector => (
+          <li key={sector.name}>
+            <span className="r-sector-swatch" style={{ background: sector.color }} aria-hidden="true" />
+            <span>{sector.name}</span>
+            <strong>{sector.count / sectorTotal * 100}%</strong>
+          </li>
         ))}
-      </svg>
-      <div className="origami-controls" aria-label="Transform the sample data">
-        {origamiModes.map(item => (
-          <button type="button" key={item.id} aria-pressed={selected === item.id}
-            className={mode === item.id ? "demo-selected" : ""}
-            onPointerEnter={event => { if (event.pointerType === "mouse") setPreview(item.id); }}
-            onPointerLeave={() => setPreview(null)}
-            onFocus={() => setPreview(item.id)} onBlur={() => setPreview(null)}
-            onClick={() => setSelected(item.id)}>
-            {item.label}
-          </button>
-        ))}
-      </div>
-      <p className="origami-description" aria-live="polite">{origamiModes.find(item => item.id === mode).description}</p>
-      <p className="demo-note">Illustrative, synthetic data.</p>
-    </div>
+      </ul>
+      <figcaption>Share of four roles with disclosed sectors, not time spent. Confidential role excluded.</figcaption>
+    </figure>
   );
 }
-
-const weeklySales = [98, 104, 101, 107, 99, 42, 103, 108];
-const baselineSales = weeklySales.slice(0, 5).reduce((sum, value) => sum + value, 0) / 5;
-const anomalyIndex = weeklySales.indexOf(Math.min(...weeklySales));
-const anomalyDrop = (baselineSales - weeklySales[anomalyIndex]) / baselineSales * 100;
 
 const rQuote = value => JSON.stringify(String(value));
 const careerPreview = experience.slice(0, 3);
@@ -563,9 +431,18 @@ const rCells = [
     dataType: "Simulated weekly sales"
   },
   {
-    id: "anomaly", label: "Anomaly analysis",
-    code: `sales <- c(${weeklySales.join(", ")})\n\nbaseline <- mean(sales[1:5])\nweek <- which.min(sales)\nchange <- (sales[week] - baseline) / baseline\n\nc(week = week, change_pct = round(change * 100, 1))`,
-    dataType: "Simulated weekly sales"
+    id: "sectors", label: "Sectors I've worked in",
+    code: `# Roles with disclosed sectors only
+sectors <- c(${sectorData.map(sector => `${sector.name} = ${sector.count}`).join(", ")})
+pct <- 100 * sectors / sum(sectors)
+
+pie(sectors,
+    labels = paste0(names(sectors), " ", pct, "%"),
+    col = c(${sectorData.map(sector => JSON.stringify(sector.color)).join(", ")}),
+    clockwise = TRUE,
+    init.angle = 90,
+    main = "Sectors I've worked in")`,
+    dataType: "Portfolio sectors"
   },
   {
     id: "career", label: "Explore my experience",
@@ -588,7 +465,7 @@ function RNotebook() {
       const sd = Math.sqrt(weeklySales.reduce((sum, value) => sum + (value - mean) ** 2, 0) / (weeklySales.length - 1));
       setResult({ type: "text", value: `> mean(sales)\n[1] ${mean.toFixed(2)}\n\n> median(sales)\n[1] ${median.toFixed(2)}\n\n> sd(sales)\n[1] ${sd.toFixed(2)}` });
     } else {
-      setResult({ type: "text", value: `      week change_pct\n         ${anomalyIndex + 1}      -${anomalyDrop.toFixed(1)}` });
+      setResult({ type: "sectors" });
     }
   };
   return (
@@ -618,6 +495,7 @@ function RNotebook() {
             <div className="r-panel-heading"><span>Output</span></div>
             <div className="r-result" aria-live="polite">
               {result === null ? <p className="r-empty">Run the cell to see the result.</p> :
+                result.type === "sectors" ? <SectorPie /> :
                 result.type === "career" ? (
                   <div className="r-table-wrap"><table><thead><tr><th>Role</th><th>Company</th></tr></thead>
                     <tbody>{careerPreview.map((item, i) => <tr key={i}><td>{item.title}</td><td>{item.organization}</td></tr>)}</tbody>
@@ -890,7 +768,14 @@ function App() {
 </div>
 
           <div className="hero-aside">
-            <DataOrigami />
+            <img
+              className="hero-portrait"
+              src={`${import.meta.env.BASE_URL}portrait.png`}
+              alt="Fotoun Shaqra's portrait rendered in purple and navy scatterplot points"
+              width="754"
+              height="842"
+              fetchPriority="high"
+            />
             <div className="hero-location">BASED IN {profile.location.toUpperCase()}</div>
           </div>
         </section>
@@ -926,8 +811,7 @@ function App() {
               description="Real-world datasets, business constraints, and industry experience put theoretical assumptions to the test."
             />
 
-    <div className="experience-layout" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "32px" }}>
-      <div className="timeline" style={{ flex: "1 1 440px", minWidth: 0 }}>
+    <div className="timeline">
         {experience.map((item, index) => (
           <Reveal key={index}>
             <article className="timeline-item">
@@ -942,11 +826,8 @@ function App() {
             </article>
           </Reveal>
         ))}
-      </div>
-
-      <ExperiencePie />
-</div>
-</div>
+    </div>
+  </div>
 </section>
 
         <section className="section page-width" id="about">
