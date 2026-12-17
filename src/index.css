@@ -1,3 +1,4 @@
+
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap');
 
 /* =================================
@@ -1396,7 +1397,7 @@ html {
   }
 }
 
-/* Mathematical equations â€” Light Mode */
+/* Mathematical equations — Light Mode */
 
 :root:not([data-theme="dark"]) .math-formula {
   color: #75466f;
@@ -1566,7 +1567,7 @@ html {
 @media(prefers-reduced-motion:reduce) { .ticker-track { animation:none; } .ticker-window { overflow-x:auto; } .ticker-pause { display:none; } }
 
 /* ==========================================================
-   ANALYTICAL PORTFOLIO â€” interactive hero,
+   ANALYTICAL PORTFOLIO — interactive hero,
    navigation and statistical introduction.
    All existing section styles and theme variables are retained.
 ========================================================== */
@@ -1646,7 +1647,7 @@ html {
   border-radius: 4px;
 }
 
-/* Minimal monogram while the next hero concept is selected. */
+/* Statistical visualization in the hero. */
 .hero-aside { align-items: center; text-align: center; padding-left: 30px; }
 
 .trend-navigation a:focus-visible,
@@ -1762,7 +1763,7 @@ html {
   .analytical-field .formula-9 { bottom: 1.8%; right: 4%; }
 }
 
-/* Statistical intro â€” plays once per tab session; can be replayed. */
+/* Statistical intro — plays once per tab session; can be replayed. */
 .statistical-intro {
   position: fixed;
   inset: 0;
@@ -1985,4 +1986,84 @@ html {
   color: var(--text-secondary);
   text-align: center;
   max-width: 280px;
+}
+
+/* Monte Carlo: a real, bounded random-sampling simulation. */
+.monte-carlo {
+  width: min(100%, 305px);
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.monte-carlo figcaption {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--purple);
+  text-transform: uppercase;
+  letter-spacing: 1.65px;
+}
+.monte-carlo-plot {
+  display: block;
+  width: min(100%, 258px);
+  height: auto;
+  overflow: visible;
+}
+.monte-grid { stroke: var(--line); stroke-width: .55; opacity: .65; }
+.monte-square { fill: none; stroke: var(--lavender); stroke-width: .7; opacity: .75; }
+.monte-circle { fill: var(--purple); fill-opacity: .035; stroke: var(--maroon); stroke-width: 1.25; }
+.monte-inside { fill: var(--maroon); opacity: .88; }
+.monte-outside { fill: var(--lavender); opacity: .8; }
+.monte-estimate {
+  display: flex;
+  gap: 9px;
+  align-items: baseline;
+  justify-content: center;
+  font-family: 'Manrope', sans-serif;
+  font-size: 23px;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--text-main);
+}
+.monte-estimate strong {
+  font-size: clamp(34px, 4vw, 43px);
+  letter-spacing: -1.5px;
+  color: var(--maroon);
+}
+.monte-formula { color: var(--text-secondary); font-size: 10px; }
+.monte-stats {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 6px 13px;
+  color: var(--text-secondary);
+  font-size: 10px;
+  margin-top: 3px;
+}
+.monte-stats > span { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.monte-stats strong { color: var(--text-main); font-weight: 700; }
+.monte-key { width: 7px; height: 7px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+.monte-key-inside { background: var(--maroon); }
+.monte-key-outside { background: var(--lavender); }
+.monte-controls { display: flex; justify-content: center; gap: 8px; min-height: 30px; margin-top: 5px; }
+.monte-controls button {
+  background: var(--card-bg);
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+  color: var(--purple);
+  font: 600 11px/1 'DM Sans', sans-serif;
+  min-height: 30px;
+  padding: 7px 12px;
+  cursor: pointer;
+}
+.monte-controls button:hover { background: var(--tag-bg); border-color: var(--purple); color: var(--text-main); }
+.monte-controls button:focus-visible { outline: 2px solid var(--purple); outline-offset: 3px; }
+@media (max-width: 900px) {
+  .monte-carlo-plot { width: min(100%, 235px); }
+}
+@media (pointer: coarse) {
+  .monte-controls button { min-height: 44px; }
 }
