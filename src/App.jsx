@@ -768,14 +768,7 @@ function App() {
 </div>
 
           <div className="hero-aside">
-            <img
-              className="hero-portrait"
-              src={`${import.meta.env.BASE_URL}portrait.png`}
-              alt="Fotoun Shaqra's portrait rendered in purple and navy scatterplot points"
-              width="754"
-              height="842"
-              fetchPriority="high"
-            />
+            <div className="hero-mark" aria-hidden="true">F<span>.</span></div>
             <div className="hero-location">BASED IN {profile.location.toUpperCase()}</div>
           </div>
         </section>
