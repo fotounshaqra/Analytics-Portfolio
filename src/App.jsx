@@ -640,261 +640,173 @@ function StatisticalIntro({ onDone }) {
   );
 }
 
-// A fixed grid of sampled Arabic glyphs, so the artwork looks the same
-// even on devices that do not have the original Arabic font installed.
-const arabicGlyphRows = [
-  [],
-  [],
-  [],
-  [],
-  [],
-  [],
-  [],
-  [],
-  [],
-  [76,77],
-  [75,78],
-  [74,78],
-  [74,78],
-  [74,78],
-  [75,77],
-  [],
-  [],
-  [],
-  [75,77],
-  [16,17,55,58,62,64,73,80],
-  [15,18,55,58,61,65,72,81],
-  [14,19,54,59,61,65,71,81],
-  [14,19,55,58,61,65,70,82],
-  [15,18,56,57,62,64,70,75,77,82],
-  [16,17,69,74,78,83],
-  [39,42,69,73,79,83],
-  [26,26,38,44,69,73,79,83],
-  [25,27,36,45,69,74,79,83],
-  [22,27,36,46,58,62,69,83],
-  [23,28,35,47,58,61,69,83],
-  [23,28,34,47,57,61,70,83],
-  [7,7,23,28,34,39,42,47,57,61,70,83],
-  [6,10,24,28,34,38,43,48,56,61,72,83],
-  [6,10,24,28,33,38,43,48,56,62,78,83],
-  [6,10,24,29,33,38,43,48,55,62,77,82],
-  [5,9,25,29,33,82],
-  [5,9,25,29,34,81],
-  [5,9,25,29,34,81],
-  [5,9,24,29,35,58,60,79],
-  [5,9,24,28,36,56,62,77],
-  [5,9,24,28,39,53,64,67],
-  [5,10,23,28,41,47],
-  [5,11,22,28,39,46],
-  [6,27,33,45],
-  [6,26,33,45],
-  [7,25,33,43],
-  [8,24,33,42],
-  [10,23,33,40],
-  [13,20,34,36],
-  [],
-  [],
-  [],
-  [],
-  [],
-  [],
-  [],
-  []
-];
-
-function createArabicSignature() {
-  let seed = 174;
+// A deterministic illustrative regression, fitted by ordinary least squares.
+// No observations or calculated statistics here represent personal/business data.
+function createResidualModel() {
+  let seed = 421;
   const random = () => {
     seed = (seed * 1664525 + 1013904223) >>> 0;
     return seed / 4294967296;
   };
-  const background = Array.from({ length: 80 }, () => ({
-    x: 16 + random() * 328,
-    y: 26 + random() * 176,
-    radius: .6 + random() * .65,
-    opacity: .12 + random() * .13
-  }));
-  const colors = ["--maroon", "--purple", "--lavender", "--navy"];
-  const dots = [];
-  arabicGlyphRows.forEach((runs, row) => {
-    for (let i = 0; i < runs.length; i += 2) {
-      for (let col = runs[i]; col <= runs[i + 1]; col++) {
-        dots.push({
-          x: 16 + col * 3.7 + (random() - .5) * .85,
-          y: 20 + row * 3.7 + (random() - .5) * .85,
-          color: colors[Math.floor(random() * colors.length)],
-          radius: 1.32 + random() * .38,
-          opacity: .82 + random() * .18
-        });
-      }
-    }
+  const samples = Array.from({ length: 46 }, (_, i) => {
+    const x = (random() * 2 - 1) * .94;
+    const z = (random() * 2 - 1) * .94;
+    const noise = (random() + random() - 1) * .95;
+    return { id: i, x, z, y: .25 * x - .16 * z + noise };
   });
-  // Keep the finished glyphs identical; generate a separate deterministic
-  // starting cloud for the entrance animation.
-  dots.forEach(point => {
-    point.startX = 17 + random() * 326;
-    point.startY = 27 + random() * 174;
-    point.delay = random() * 420;
-  });
-  return { background, dots };
-}
-const arabicSignature = createArabicSignature();
-
-function ArabicThroughData({ active }) {
-  const figureRef = useRef(null);
-  const dotRefs = useRef([]);
-  const displaced = useRef(new Set());
-  const assembled = useRef(false);
-  const [reduceInitially] = useState(() =>
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  const mean = key => samples.reduce((sum, p) => sum + p[key], 0) / samples.length;
+  const mx = mean("x"), mz = mean("z"), my = mean("y");
+  const sum = (a, b, ma, mb) => samples.reduce(
+    (total, p) => total + (p[a] - ma) * (p[b] - mb), 0
   );
+  const xx = sum("x", "x", mx, mx);
+  const zz = sum("z", "z", mz, mz);
+  const xz = sum("x", "z", mx, mz);
+  const xy = sum("x", "y", mx, my);
+  const zy = sum("z", "y", mz, my);
+  const determinant = xx * zz - xz * xz;
+  const bx = (xy * zz - zy * xz) / determinant;
+  const bz = (zy * xx - xy * xz) / determinant;
+  const intercept = my - bx * mx - bz * mz;
+  const predict = (x, z) => intercept + bx * x + bz * z;
+  return {
+    predict,
+    observations: samples.map(p => {
+      const fitted = predict(p.x, p.z);
+      return { ...p, fitted, residual: p.y - fitted };
+    })
+  };
+}
+const residualModel = createResidualModel();
+const initialResidualView = { yaw: .67, pitch: .47 };
 
-  // Assemble only after the intro overlay has gone away AND the artwork is
-  // visible. This also lets visitors on mobile see the effect when scrolling.
+function ResidualSculpture() {
+  const [view, setView] = useState(initialResidualView);
+  const pose = useRef({ ...initialResidualView });
+  const target = useRef({ ...initialResidualView });
+  const frame = useRef(0);
+  const reducedMotion = useRef(null);
+
   useEffect(() => {
-    const figure = figureRef.current;
-    if (!figure) return;
-    const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
-    let frame = 0;
-    let observer;
-    let started = false;
-    let startTime;
-
-    const placeDots = (finished) => {
-      arabicSignature.dots.forEach((point, index) => {
-        const node = dotRefs.current[index];
-        if (!node) return;
-        node.removeAttribute("transform");
-        node.setAttribute("cx", finished ? point.x : point.startX);
-        node.setAttribute("cy", finished ? point.y : point.startY);
-      });
-      displaced.current.clear();
-      assembled.current = finished;
-      figure.dataset.assembly = finished ? "complete" : "scattered";
+    const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
+    reducedMotion.current = preference;
+    const reset = () => {
+      if (!preference.matches) return;
+      cancelAnimationFrame(frame.current);
+      frame.current = 0;
+      pose.current = { ...initialResidualView };
+      target.current = { ...initialResidualView };
+      setView({ ...initialResidualView });
     };
-    const finish = () => {
-      cancelAnimationFrame(frame);
-      observer?.disconnect();
-      placeDots(true);
-    };
-    function animate(timestamp) {
-      if (startTime === undefined) startTime = timestamp;
-      const elapsed = timestamp - startTime - 220;
-      if (elapsed >= 1820 + 420) {
-        finish();
-        return;
-      }
-      if (elapsed > 0) {
-        figure.dataset.assembly = "assembling";
-        arabicSignature.dots.forEach((point, index) => {
-          const node = dotRefs.current[index];
-          if (!node) return;
-          const t = Math.max(0, Math.min(1, (elapsed - point.delay) / 1820));
-          if (t === 0) return;
-          const eased = t * t * (3 - 2 * t);
-          node.setAttribute("cx", point.startX + (point.x - point.startX) * eased);
-          node.setAttribute("cy", point.startY + (point.y - point.startY) * eased);
-        });
-      }
-      frame = requestAnimationFrame(animate);
-    }
-    const begin = () => {
-      if (started) return;
-      started = true;
-      observer?.disconnect();
-      if (motionPreference.matches) finish();
-      else frame = requestAnimationFrame(animate);
-    };
-    const onPreferenceChange = () => {
-      if (motionPreference.matches) finish();
-    };
-
-    placeDots(motionPreference.matches);
-    if (active && !motionPreference.matches) {
-      if (typeof IntersectionObserver !== "undefined") {
-        observer = new IntersectionObserver(entries => {
-          if (entries.some(entry => entry.isIntersecting && entry.intersectionRatio >= .15)) begin();
-        }, { threshold: .15 });
-        observer.observe(figure);
-      } else {
-        begin();
-      }
-    }
-    motionPreference.addEventListener?.("change", onPreferenceChange);
+    preference.addEventListener?.("change", reset);
+    reset();
     return () => {
-      cancelAnimationFrame(frame);
-      observer?.disconnect();
-      motionPreference.removeEventListener?.("change", onPreferenceChange);
+      cancelAnimationFrame(frame.current);
+      preference.removeEventListener?.("change", reset);
     };
-  }, [active]);
+  }, []);
 
-  function restore() {
-    displaced.current.forEach(index => {
-      dotRefs.current[index]?.removeAttribute("transform");
-    });
-    displaced.current.clear();
+  function animate() {
+    frame.current = 0;
+    const current = pose.current;
+    const desired = target.current;
+    const distance = Math.abs(desired.yaw - current.yaw) + Math.abs(desired.pitch - current.pitch);
+    if (distance < .001) {
+      pose.current = { ...desired };
+      setView({ ...desired });
+      return;
+    }
+    pose.current = {
+      yaw: current.yaw + (desired.yaw - current.yaw) * .16,
+      pitch: current.pitch + (desired.pitch - current.pitch) * .16
+    };
+    setView(pose.current);
+    frame.current = requestAnimationFrame(animate);
+  }
+
+  function changeView(yaw, pitch) {
+    if (reducedMotion.current?.matches) return;
+    target.current = { yaw, pitch };
+    if (!frame.current) frame.current = requestAnimationFrame(animate);
   }
 
   function move(event) {
-    if (!assembled.current || event.pointerType !== "mouse" ||
-        window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      restore();
-      return;
-    }
-    const matrix = event.currentTarget.getScreenCTM();
-    if (!matrix) return;
-    const cursor = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse());
-    const next = new Set();
-    arabicSignature.dots.forEach((point, index) => {
-      const dx = point.x - cursor.x;
-      const dy = point.y - cursor.y;
-      const distance = Math.hypot(dx, dy);
-      if (distance >= 64 || distance < .001) return;
-      const force = 14 * Math.pow(1 - distance / 64, 1.5);
-      dotRefs.current[index]?.setAttribute(
-        "transform",
-        `translate(${(dx / distance * force).toFixed(2)} ${(dy / distance * force).toFixed(2)})`
-      );
-      next.add(index);
-    });
-    displaced.current.forEach(index => {
-      if (!next.has(index)) dotRefs.current[index]?.removeAttribute("transform");
-    });
-    displaced.current = next;
+    if (event.pointerType !== "mouse") return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    const x = Math.max(-1, Math.min(1, (event.clientX - rect.left) / rect.width * 2 - 1));
+    const y = Math.max(-1, Math.min(1, (event.clientY - rect.top) / rect.height * 2 - 1));
+    changeView(initialResidualView.yaw + x * .37, initialResidualView.pitch + y * .20);
   }
+  const resetView = () => changeView(initialResidualView.yaw, initialResidualView.pitch);
 
+  // Orthographic camera projection; the fitted horizontal coordinates stay
+  // fixed, so every vertical segment is genuinely an OLS residual.
+  function project(x, z, y) {
+    const depth = Math.sin(view.yaw) * x + Math.cos(view.yaw) * z;
+    const u = Math.cos(view.yaw) * x - Math.sin(view.yaw) * z;
+    return {
+      x: 180 + u * 112,
+      y: 126 + (depth * Math.sin(view.pitch) - y * Math.cos(view.pitch)) * 112,
+      depth
+    };
+  }
+  const onPlane = (x, z) => project(x, z, residualModel.predict(x, z));
+  const corners = [[-1,-1],[1,-1],[1,1],[-1,1]].map(([x,z]) => onPlane(x,z));
+  const grid = Array.from({ length: 9 }, (_, i) => -1 + i * .25);
+  const observations = residualModel.observations.map(point => ({
+    ...point,
+    observed: project(point.x, point.z, point.y),
+    fittedPoint: onPlane(point.x, point.z)
+  })).sort((a,b) => a.observed.depth - b.observed.depth);
+  function renderObservation(point) {
+    const above = point.residual >= 0;
+    return (
+      <g key={point.id}
+         className={`residual-observation ${above ? "residual-above" : "residual-below"}`}>
+        <line className="residual-stem" x1={point.fittedPoint.x} y1={point.fittedPoint.y}
+          x2={point.observed.x} y2={point.observed.y} />
+        <circle className="residual-foot" cx={point.fittedPoint.x} cy={point.fittedPoint.y} r="1.45" />
+        <circle className="residual-dot" cx={point.observed.x} cy={point.observed.y}
+          r={above ? 3.5 : 3.05} />
+      </g>
+    );
+  }
   return (
-    <figure ref={figureRef} className="arabic-data-signature">
-      <div className="arabic-data-label">ARABIC THROUGH DATA</div>
-      <svg
-        className="arabic-data-plot"
-        viewBox="0 0 360 252"
+    <figure className="residual-signature">
+      <svg className="residual-sculpture" viewBox="0 0 360 252"
         role="img"
-        aria-label="فتون — Fotoun, written in Arabic using interactive data points"
-        onPointerMove={move}
-        onPointerLeave={restore}
-        onPointerCancel={restore}
-      >
-        <g className="arabic-data-grid" aria-hidden="true">
-          <path d="M16 26 H344 M16 70 H344 M16 114 H344 M16 158 H344 M16 202 H344 M16 26 V202 M57 26 V202 M98 26 V202 M139 26 V202 M180 26 V202 M221 26 V202 M262 26 V202 M303 26 V202 M344 26 V202" />
+        aria-label="Illustrative three-dimensional regression: observations above and below a fitted plane, with vertical residuals. Move the pointer to rotate the view."
+        onPointerMove={move} onPointerLeave={resetView} onPointerCancel={resetView}>
+        <title>Regression residual sculpture</title>
+        <desc>Each segment connects a simulated observation to its ordinary least-squares prediction. Maroon and purple identify positive and negative residuals.</desc>
+        <g className="residual-lower-points">
+          {observations.filter(p => p.residual < 0).map(renderObservation)}
         </g>
-        <g aria-hidden="true">
-          {arabicSignature.background.map((point, i) => (
-            <circle key={i} cx={point.x} cy={point.y} r={point.radius}
-              fill="var(--lavender)" opacity={point.opacity} />
-          ))}
+        <polygon className="residual-plane" points={corners.map(p => `${p.x},${p.y}`).join(" ")} />
+        <g className="residual-plane-grid">
+          {grid.map((value, i) => {
+            const a = onPlane(value,-1), b = onPlane(value,1);
+            const c = onPlane(-1,value), d = onPlane(1,value);
+            return <g key={i}>
+              <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} />
+              <line x1={c.x} y1={c.y} x2={d.x} y2={d.y} />
+            </g>;
+          })}
         </g>
-        <g className="arabic-data-dots" aria-hidden="true">
-          {arabicSignature.dots.map((point, i) => (
-            <circle key={i} ref={node => { dotRefs.current[i] = node; }}
-              cx={reduceInitially ? point.x : point.startX}
-              cy={reduceInitially ? point.y : point.startY} r={point.radius}
-              fill={`var(${point.color})`} opacity={point.opacity} />
-          ))}
+        <g className="residual-upper-points">
+          {observations.filter(p => p.residual >= 0).map(renderObservation)}
         </g>
       </svg>
-      <figcaption className="arabic-data-caption">
-        <span lang="ar" dir="rtl">فتون</span> · FOTOUN
+      <figcaption className="residual-caption">
+        <div className="residual-formula" aria-label="F equals mean square regression divided by mean square residual">
+          <span className="residual-f">F</span>
+          <span className="residual-equals">=</span>
+          <span className="residual-fraction" aria-hidden="true">
+            <span>MS<sub>regression</sub></span>
+            <span>MS<sub>residual</sub></span>
+          </span>
+        </div>
+        <div className="residual-caption-label">FISHER'S F <span aria-hidden="true">·</span> ILLUSTRATIVE REGRESSION</div>
       </figcaption>
     </figure>
   );
@@ -1028,7 +940,7 @@ function App() {
 </div>
 
           <div className="hero-aside">
-            <ArabicThroughData active={!showIntro} />
+            <ResidualSculpture />
             <div className="hero-location">BASED IN {profile.location.toUpperCase()}</div>
           </div>
         </section>
@@ -1518,3 +1430,5 @@ function App() {
 }
 
 export default App;
+
+
