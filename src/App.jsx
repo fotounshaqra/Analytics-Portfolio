@@ -640,104 +640,262 @@ function StatisticalIntro({ onDone }) {
   );
 }
 
-const MONTE_CARLO_LIMIT = 1200;
+// A fixed grid of sampled Arabic glyphs, so the artwork looks the same
+// even on devices that do not have the original Arabic font installed.
+const arabicGlyphRows = [
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [76,77],
+  [75,78],
+  [74,78],
+  [74,78],
+  [74,78],
+  [75,77],
+  [],
+  [],
+  [],
+  [75,77],
+  [16,17,55,58,62,64,73,80],
+  [15,18,55,58,61,65,72,81],
+  [14,19,54,59,61,65,71,81],
+  [14,19,55,58,61,65,70,82],
+  [15,18,56,57,62,64,70,75,77,82],
+  [16,17,69,74,78,83],
+  [39,42,69,73,79,83],
+  [26,26,38,44,69,73,79,83],
+  [25,27,36,45,69,74,79,83],
+  [22,27,36,46,58,62,69,83],
+  [23,28,35,47,58,61,69,83],
+  [23,28,34,47,57,61,70,83],
+  [7,7,23,28,34,39,42,47,57,61,70,83],
+  [6,10,24,28,34,38,43,48,56,61,72,83],
+  [6,10,24,28,33,38,43,48,56,62,78,83],
+  [6,10,24,29,33,38,43,48,55,62,77,82],
+  [5,9,25,29,33,82],
+  [5,9,25,29,34,81],
+  [5,9,25,29,34,81],
+  [5,9,24,29,35,58,60,79],
+  [5,9,24,28,36,56,62,77],
+  [5,9,24,28,39,53,64,67],
+  [5,10,23,28,41,47],
+  [5,11,22,28,39,46],
+  [6,27,33,45],
+  [6,26,33,45],
+  [7,25,33,43],
+  [8,24,33,42],
+  [10,23,33,40],
+  [13,20,34,36],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  []
+];
 
-// Uniform random observations in the square [-1, 1] × [-1, 1].
-function sampleMonteCarlo(count) {
-  return Array.from({ length: count }, () => {
-    const x = Math.random() * 2 - 1;
-    const y = Math.random() * 2 - 1;
-    return { x, y, inside: x * x + y * y <= 1 };
+function createArabicSignature() {
+  let seed = 174;
+  const random = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+  const background = Array.from({ length: 80 }, () => ({
+    x: 16 + random() * 328,
+    y: 26 + random() * 176,
+    radius: .6 + random() * .65,
+    opacity: .12 + random() * .13
+  }));
+  const colors = ["--maroon", "--purple", "--lavender", "--navy"];
+  const dots = [];
+  arabicGlyphRows.forEach((runs, row) => {
+    for (let i = 0; i < runs.length; i += 2) {
+      for (let col = runs[i]; col <= runs[i + 1]; col++) {
+        dots.push({
+          x: 16 + col * 3.7 + (random() - .5) * .85,
+          y: 20 + row * 3.7 + (random() - .5) * .85,
+          color: colors[Math.floor(random() * colors.length)],
+          radius: 1.32 + random() * .38,
+          opacity: .82 + random() * .18
+        });
+      }
+    }
   });
+  // Keep the finished glyphs identical; generate a separate deterministic
+  // starting cloud for the entrance animation.
+  dots.forEach(point => {
+    point.startX = 17 + random() * 326;
+    point.startY = 27 + random() * 174;
+    point.delay = random() * 420;
+  });
+  return { background, dots };
 }
+const arabicSignature = createArabicSignature();
 
-function MonteCarlo({ active }) {
-  const [reducedMotion, setReducedMotion] = useState(() =>
-    typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches
+function ArabicThroughData({ active }) {
+  const figureRef = useRef(null);
+  const dotRefs = useRef([]);
+  const displaced = useRef(new Set());
+  const assembled = useRef(false);
+  const [reduceInitially] = useState(() =>
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches
   );
-  const [points, setPoints] = useState(() => sampleMonteCarlo(reducedMotion ? MONTE_CARLO_LIMIT : 60));
-  const [paused, setPaused] = useState(false);
-  const [visible, setVisible] = useState(true);
-  const panelRef = useRef(null);
-  const finished = points.length >= MONTE_CARLO_LIMIT;
-  const inside = points.reduce((count, point) => count + Number(point.inside), 0);
-  const estimate = 4 * inside / points.length;
 
+  // Assemble only after the intro overlay has gone away AND the artwork is
+  // visible. This also lets visitors on mobile see the effect when scrolling.
   useEffect(() => {
-    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const change = () => setReducedMotion(query.matches);
-    query.addEventListener?.("change", change);
-    const observer = typeof IntersectionObserver !== "undefined"
-      ? new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting), { threshold: 0.1 })
-      : null;
-    if (panelRef.current) observer?.observe(panelRef.current);
-    return () => {
-      query.removeEventListener?.("change", change);
-      observer?.disconnect();
+    const figure = figureRef.current;
+    if (!figure) return;
+    const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let frame = 0;
+    let observer;
+    let started = false;
+    let startTime;
+
+    const placeDots = (finished) => {
+      arabicSignature.dots.forEach((point, index) => {
+        const node = dotRefs.current[index];
+        if (!node) return;
+        node.removeAttribute("transform");
+        node.setAttribute("cx", finished ? point.x : point.startX);
+        node.setAttribute("cy", finished ? point.y : point.startY);
+      });
+      displaced.current.clear();
+      assembled.current = finished;
+      figure.dataset.assembly = finished ? "complete" : "scattered";
     };
-  }, []);
+    const finish = () => {
+      cancelAnimationFrame(frame);
+      observer?.disconnect();
+      placeDots(true);
+    };
+    function animate(timestamp) {
+      if (startTime === undefined) startTime = timestamp;
+      const elapsed = timestamp - startTime - 220;
+      if (elapsed >= 1820 + 420) {
+        finish();
+        return;
+      }
+      if (elapsed > 0) {
+        figure.dataset.assembly = "assembling";
+        arabicSignature.dots.forEach((point, index) => {
+          const node = dotRefs.current[index];
+          if (!node) return;
+          const t = Math.max(0, Math.min(1, (elapsed - point.delay) / 1820));
+          if (t === 0) return;
+          const eased = t * t * (3 - 2 * t);
+          node.setAttribute("cx", point.startX + (point.x - point.startX) * eased);
+          node.setAttribute("cy", point.startY + (point.y - point.startY) * eased);
+        });
+      }
+      frame = requestAnimationFrame(animate);
+    }
+    const begin = () => {
+      if (started) return;
+      started = true;
+      observer?.disconnect();
+      if (motionPreference.matches) finish();
+      else frame = requestAnimationFrame(animate);
+    };
+    const onPreferenceChange = () => {
+      if (motionPreference.matches) finish();
+    };
 
-  useEffect(() => {
-    if (finished) return;
-    if (reducedMotion) {
-      setPoints(previous => [...previous, ...sampleMonteCarlo(MONTE_CARLO_LIMIT - previous.length)]);
+    placeDots(motionPreference.matches);
+    if (active && !motionPreference.matches) {
+      if (typeof IntersectionObserver !== "undefined") {
+        observer = new IntersectionObserver(entries => {
+          if (entries.some(entry => entry.isIntersecting && entry.intersectionRatio >= .15)) begin();
+        }, { threshold: .15 });
+        observer.observe(figure);
+      } else {
+        begin();
+      }
+    }
+    motionPreference.addEventListener?.("change", onPreferenceChange);
+    return () => {
+      cancelAnimationFrame(frame);
+      observer?.disconnect();
+      motionPreference.removeEventListener?.("change", onPreferenceChange);
+    };
+  }, [active]);
+
+  function restore() {
+    displaced.current.forEach(index => {
+      dotRefs.current[index]?.removeAttribute("transform");
+    });
+    displaced.current.clear();
+  }
+
+  function move(event) {
+    if (!assembled.current || event.pointerType !== "mouse" ||
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      restore();
       return;
     }
-    if (!active || !visible || paused) return;
-    const timer = window.setInterval(() => {
-      setPoints(previous => [
-        ...previous,
-        ...sampleMonteCarlo(Math.min(20, MONTE_CARLO_LIMIT - previous.length))
-      ]);
-    }, 125);
-    return () => window.clearInterval(timer);
-  }, [active, finished, paused, reducedMotion, visible]);
-
-  const restart = () => {
-    setPoints(sampleMonteCarlo(reducedMotion ? MONTE_CARLO_LIMIT : 60));
-    setPaused(false);
-  };
+    const matrix = event.currentTarget.getScreenCTM();
+    if (!matrix) return;
+    const cursor = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse());
+    const next = new Set();
+    arabicSignature.dots.forEach((point, index) => {
+      const dx = point.x - cursor.x;
+      const dy = point.y - cursor.y;
+      const distance = Math.hypot(dx, dy);
+      if (distance >= 64 || distance < .001) return;
+      const force = 14 * Math.pow(1 - distance / 64, 1.5);
+      dotRefs.current[index]?.setAttribute(
+        "transform",
+        `translate(${(dx / distance * force).toFixed(2)} ${(dy / distance * force).toFixed(2)})`
+      );
+      next.add(index);
+    });
+    displaced.current.forEach(index => {
+      if (!next.has(index)) dotRefs.current[index]?.removeAttribute("transform");
+    });
+    displaced.current = next;
+  }
 
   return (
-    <figure className="monte-carlo" ref={panelRef} aria-labelledby="monte-carlo-title">
-      <figcaption id="monte-carlo-title">Monte Carlo simulation</figcaption>
-      <svg className="monte-carlo-plot" viewBox="0 0 244 244" role="img"
-        aria-label="Random samples in a square. Burgundy dots are inside the inscribed circle and lavender dots are outside. The ratio estimates pi.">
-        {[12, 56, 100, 144, 188, 232].map(coordinate => (
-          <g key={coordinate} className="monte-grid">
-            <line x1={coordinate} y1="12" x2={coordinate} y2="232" />
-            <line x1="12" y1={coordinate} x2="232" y2={coordinate} />
-          </g>
-        ))}
-        <rect x="12" y="12" width="220" height="220" className="monte-square" />
-        <circle cx="122" cy="122" r="110" className="monte-circle" />
+    <figure ref={figureRef} className="arabic-data-signature">
+      <div className="arabic-data-label">ARABIC THROUGH DATA</div>
+      <svg
+        className="arabic-data-plot"
+        viewBox="0 0 360 252"
+        role="img"
+        aria-label="فتون — Fotoun, written in Arabic using interactive data points"
+        onPointerMove={move}
+        onPointerLeave={restore}
+        onPointerCancel={restore}
+      >
+        <g className="arabic-data-grid" aria-hidden="true">
+          <path d="M16 26 H344 M16 70 H344 M16 114 H344 M16 158 H344 M16 202 H344 M16 26 V202 M57 26 V202 M98 26 V202 M139 26 V202 M180 26 V202 M221 26 V202 M262 26 V202 M303 26 V202 M344 26 V202" />
+        </g>
         <g aria-hidden="true">
-          {points.map((p, i) => (
-            <circle key={i} cx={122 + p.x * 110} cy={122 + p.y * 110}
-              r="1.55" className={p.inside ? "monte-inside" : "monte-outside"} />
+          {arabicSignature.background.map((point, i) => (
+            <circle key={i} cx={point.x} cy={point.y} r={point.radius}
+              fill="var(--lavender)" opacity={point.opacity} />
+          ))}
+        </g>
+        <g className="arabic-data-dots" aria-hidden="true">
+          {arabicSignature.dots.map((point, i) => (
+            <circle key={i} ref={node => { dotRefs.current[i] = node; }}
+              cx={reduceInitially ? point.x : point.startX}
+              cy={reduceInitially ? point.y : point.startY} r={point.radius}
+              fill={`var(${point.color})`} opacity={point.opacity} />
           ))}
         </g>
       </svg>
-      <div className="monte-estimate" aria-live="off">
-        <span>π ≈</span> <strong>{estimate.toFixed(3)}</strong>
-      </div>
-      <div className="monte-formula">4 × points inside / total points</div>
-      <div className="monte-stats" aria-live="off">
-        <span><i className="monte-key monte-key-inside" /> Inside <strong>{inside.toLocaleString("en-US")}</strong></span>
-        <span><i className="monte-key monte-key-outside" /> Outside <strong>{(points.length - inside).toLocaleString("en-US")}</strong></span>
-        <span>n = <strong>{points.length.toLocaleString("en-US")}</strong></span>
-      </div>
-      <div className="monte-controls">
-        {!finished && !reducedMotion && (
-          <button type="button" onClick={() => setPaused(value => !value)}
-            aria-label={paused ? "Resume simulation" : "Pause simulation"}>
-            {paused ? "Resume" : "Pause"}
-          </button>
-        )}
-        <button type="button" onClick={restart} aria-label="Restart simulation">
-          {finished ? "New run" : "Restart"}
-        </button>
-      </div>
+      <figcaption className="arabic-data-caption">
+        <span lang="ar" dir="rtl">فتون</span> · FOTOUN
+      </figcaption>
     </figure>
   );
 }
@@ -870,7 +1028,7 @@ function App() {
 </div>
 
           <div className="hero-aside">
-            <MonteCarlo active={!showIntro} />
+            <ArabicThroughData active={!showIntro} />
             <div className="hero-location">BASED IN {profile.location.toUpperCase()}</div>
           </div>
         </section>
