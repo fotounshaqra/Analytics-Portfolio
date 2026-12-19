@@ -1989,52 +1989,6 @@ html {
 }
 
 
-/* Arabic through data — personal scatterplot signature */
-.arabic-data-signature {
-  width: min(100%, 400px);
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  min-width: 0;
-}
-.arabic-data-label {
-  align-self: flex-start;
-  color: var(--purple);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 1.7px;
-  margin: 0 0 4px 2px;
-}
-.arabic-data-plot {
-  width: 100%;
-  height: auto;
-  display: block;
-  overflow: visible;
-  touch-action: pan-y;
-}
-.arabic-data-grid {
-  fill: none;
-  stroke: var(--line);
-  stroke-width: .65;
-  opacity: .75;
-}
-.arabic-data-dots circle {
-  transition: transform 240ms cubic-bezier(.22, 1, .36, 1);
-}
-.arabic-data-caption {
-  color: var(--muted);
-  font-size: 11px;
-  letter-spacing: 1.1px;
-  margin-top: -3px;
-}
-.arabic-data-caption span {
-  letter-spacing: normal;
-}
-@media (prefers-reduced-motion: reduce) {
-  .arabic-data-dots circle { transition: none; }
-}
-
 /* Adaptive mathematical backgrounds
    The homepage keeps its original interactive Cartesian field.
    Each chapter reinterprets the grid without covering text or controls. */
@@ -2150,4 +2104,93 @@ main > .section::before {
     mask-image: radial-gradient(ellipse at 80% 60%, black 12%, transparent 72%);
   }
 }
+
+/* Fisher's F — a regression residual sculpture with an orthographic camera. */
+.residual-signature {
+  width: min(100%, 420px);
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 0;
+}
+.residual-sculpture {
+  width: 100%;
+  height: auto;
+  display: block;
+  overflow: visible;
+  touch-action: pan-y;
+}
+.residual-plane {
+  fill: var(--lavender);
+  fill-opacity: .15;
+  stroke: var(--purple);
+  stroke-width: 1;
+  stroke-opacity: .65;
+}
+.residual-plane-grid {
+  stroke: var(--purple);
+  stroke-width: .65;
+  stroke-opacity: .30;
+  fill: none;
+}
+.residual-above { color: var(--maroon); }
+.residual-below { color: var(--purple); }
+.residual-stem {
+  stroke: currentColor;
+  stroke-width: 1;
+  stroke-opacity: .52;
+}
+.residual-below .residual-stem {
+  stroke-dasharray: 2 2;
+  stroke-opacity: .46;
+}
+.residual-dot {
+  fill: currentColor;
+  stroke: var(--page-bg);
+  stroke-width: .7;
+}
+.residual-below .residual-dot { opacity: .72; }
+.residual-foot { fill: currentColor; opacity: .42; }
+.residual-caption {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  margin-top: -5px;
+}
+.residual-formula {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text-main);
+  font-family: Georgia, "Times New Roman", serif;
+}
+.residual-f {
+  color: var(--maroon);
+  font: italic 42px/1 Georgia, "Times New Roman", serif;
+}
+.residual-equals { font-size: 23px; color: var(--muted); }
+.residual-fraction {
+  display: grid;
+  text-align: center;
+  font-size: 15px;
+  line-height: 1.25;
+}
+.residual-fraction > span { padding: 2px 5px; }
+.residual-fraction > span:first-child { border-bottom: 1px solid var(--purple); }
+.residual-fraction sub { font-size: .74em; }
+.residual-caption-label {
+  font-size: 9px;
+  letter-spacing: 1.15px;
+  color: var(--muted);
+}
+.residual-caption-label span { color: var(--lavender); padding: 0 3px; }
+[data-theme="dark"] .residual-plane { fill-opacity: .13; }
+[data-theme="dark"] .residual-plane-grid { stroke-opacity: .28; }
+@media(max-width:480px) {
+  .residual-signature { max-width: 340px; }
+  .residual-caption-label { letter-spacing: .85px; }
+}
+
 
