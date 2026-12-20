@@ -335,7 +335,7 @@ function AnalyticalField({ heroRef, theme }) {
         x: clamp(event.clientX - rect.left, 0, width),
         y: clamp(event.clientY - rect.top, 0, height),
         // The normal pointer still appears on links and buttons.
-        control: Boolean(event.target.closest?.("a, button, input, .data-lens-control"))
+        control: Boolean(event.target.closest?.("a, button, input, .learning-control"))
       };
       schedule();
     }
@@ -640,107 +640,43 @@ function StatisticalIntro({ onDone }) {
   );
 }
 
-// Illustrative product sales only; no confidential or real business data.
-const lensMonths = ["Jan", "Feb", "Mar", "Apr", "May", "Jun"];
-const lensRows = [
-  [24, 31, 29, 40, 48, 55],
-  [64, 58, 73, 62, 76, 70],
-  [32, 44, 38, 57, 67, 85],
-  [76, 67, 54, 49, 42, 36],
-  [42, 51, 68, 45, 61, 75],
-  [18, 29, 44, 41, 56, 64]
-];
-const lensY = row => 62 + row * 35;
-const lensClamp = (value, min, max) => Math.max(min, Math.min(max, value));
-const lensInitial = { x: 219, y: 144, row: 2 };
+// An illustrative learning curve, not a plot of measured proficiency.
+function learningPoint(t) {
+  return { x: 44 + 307 * t, y: 206 - 172 * (1 - Math.exp(-2.4 * t)) };
+}
+function learningPath(from, to, steps = 38) {
+  return Array.from({ length: steps + 1 }, (_, i) => {
+    const { x, y } = learningPoint(from + (to - from) * i / steps);
+    return `${i === 0 ? "M" : "L"}${x.toFixed(2)} ${y.toFixed(2)}`;
+  }).join(" ");
+}
+const learningCurrent = .74;
 
-function DataLens() {
-  const [lens, setLens] = useState(lensInitial);
-  const values = lensRows[lens.row];
-  const product = String.fromCharCode(65 + lens.row);
-  const start = values[0];
-  const end = values[values.length - 1];
-  const change = end - start;
-  const changeText = `${change >= 0 ? "+" : "−"}${Math.abs(change)} units`;
-
-  function pointToLens(event) {
-    const svg = event.currentTarget;
-    const matrix = svg.getScreenCTM();
-    if (!matrix) return;
-    const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse());
-    const row = lensClamp(Math.round((point.y - lensY(0)) / 35), 0, lensRows.length - 1);
-    setLens({ x: lensClamp(point.x, 103, 277), y: lensClamp(point.y, 105, 170), row });
-  }
-  function handleKey(event) {
-    let row = lens.row;
-    if (event.key === "ArrowDown" || event.key === "ArrowRight") row += 1;
-    else if (event.key === "ArrowUp" || event.key === "ArrowLeft") row -= 1;
-    else if (event.key === "Home") row = 0;
-    else if (event.key === "End") row = lensRows.length - 1;
-    else return;
-    event.preventDefault();
-    row = lensClamp(row, 0, lensRows.length - 1);
-    setLens({ x: lens.x, y: lensClamp(lensY(row), 105, 170), row });
-  }
-
+function LearningCurve() {
+  const [expanded, setExpanded] = useState(false);
+  const end = learningPoint(1);
+  const current = learningPoint(learningCurrent);
   return (
-    <figure className="data-lens" aria-labelledby="data-lens-title">
-      <figcaption className="data-lens-heading" id="data-lens-title">
-        <span>The Data Lens</span>
-        <small>Sample monthly sales</small>
-      </figcaption>
-
-      <div className="data-lens-control" tabIndex={0}
-        role="slider" aria-label="Product to visualize"
-        aria-valuemin={1} aria-valuemax={lensRows.length} aria-valuenow={lens.row + 1}
-        aria-valuetext={`Product ${product}: ${lensMonths.map((month, i) => `${month} ${values[i]} units`).join(", ")}`}
-        aria-describedby="data-lens-help" onKeyDown={handleKey}>
-        <svg viewBox="0 0 380 275" className="data-lens-svg" aria-hidden="true"
-          onPointerMove={event => { if (event.pointerType === "mouse" || event.pointerType === "pen") pointToLens(event); }}
-          onPointerDown={pointToLens} onPointerLeave={event => { if (event.pointerType === "mouse") setLens(lensInitial); }}>
-          <rect x="1" y="1" width="378" height="273" rx="10" className="data-lens-sheet" />
-          <g className="data-lens-raw">
-            <rect x="13" y={lensY(lens.row) - 15} width="354" height="30" rx="3" className="data-lens-selected" />
-            <text x="22" y="29" className="data-lens-table-head">SKU</text>
-            {lensMonths.map((month, i) => <text key={month} x={81 + i * 51} y="29"
-              className="data-lens-table-head" textAnchor="middle">{month.toUpperCase()}</text>)}
-            {[43, 79, 114, 149, 184, 219, 254].map(y =>
-              <line key={y} x1="15" x2="365" y1={y} y2={y} className="data-lens-table-rule" />)}
-            {lensRows.map((row, i) => (
-              <g key={i} className={i === lens.row ? "data-lens-active-row" : ""}>
-                <text x="22" y={lensY(i) + 4} className="data-lens-product">{String.fromCharCode(65 + i)}</text>
-                {row.map((value, j) => <text key={j} x={81 + j * 51} y={lensY(i) + 4}
-                  textAnchor="middle" className="data-lens-number">{String(value).padStart(2, "0")}</text>)}
-              </g>
-            ))}
-          </g>
-
-          <g className="data-lens-glass" transform={`translate(${lens.x} ${lens.y})`}>
-            <circle r="91" className="data-lens-outer-ring" />
-            <circle r="86" className="data-lens-face" />
-            <text y="-62" textAnchor="middle" className="data-lens-chart-title">PRODUCT {product}</text>
-            <text y="-48" textAnchor="middle" className="data-lens-chart-subtitle">MONTHLY UNITS</text>
-            {[0, 50, 100].map(tick => {
-              const y = 40 - tick * .80;
-              return <g key={tick}>
-                <line x1="-56" x2="64" y1={y} y2={y} className="data-lens-chart-grid" />
-                <text x="-59" y={y + 3} textAnchor="end" className="data-lens-tick">{tick}</text>
-              </g>;
-            })}
-            {values.map((value, i) => (
-              <g key={i} className="data-lens-bar-group">
-                <rect x={-52 + i * 20} y={40 - value * .80} width="12" height={value * .80} rx="2"
-                  className={i === values.length - 1 ? "data-lens-bar data-lens-last-bar" : "data-lens-bar"} />
-                <text x={-46 + i * 20} y={35 - value * .80} textAnchor="middle" className="data-lens-bar-value">{value}</text>
-                <text x={-46 + i * 20} y="51" textAnchor="middle" className="data-lens-month">{lensMonths[i]}</text>
-              </g>
-            ))}
-            <text x="0" y="68" textAnchor="middle" className="data-lens-change">{changeText} since Jan</text>
-          </g>
+    <figure className="learning-figure">
+      <button type="button" className="learning-control"
+        aria-label="Always expanding my learning curve. Illustrative progression of knowledge with experience. Continue the curve."
+        aria-pressed={expanded} onClick={() => setExpanded(current => !current)}
+        onKeyDown={event => { if (event.key === "Escape") setExpanded(false); }}>
+        <svg className="learning-chart" viewBox="0 0 380 255" aria-hidden="true">
+          <path className="learning-axes" d="M44 31 V208 H361 M40 36 L44 31 L48 36 M356 204 L361 208 L356 212" />
+          <text className="learning-axis-label" x="44" y="19">Knowledge</text>
+          <text className="learning-axis-label" x="353" y="229" textAnchor="end">Experience</text>
+          <path className="learning-area"
+            d={`${learningPath(0, learningCurrent)} L${learningPoint(learningCurrent).x} 208 L44 208 Z`} />
+          <path className="learning-main" d={learningPath(0, learningCurrent)} />
+          <path className="learning-future" d={learningPath(learningCurrent, 1)} />
+          <path className="learning-continue" d={learningPath(learningCurrent, 1)} pathLength="1" />
+          <circle className="learning-milestone learning-current" cx={current.x} cy={current.y} r="5" />
+          <circle className="learning-next" cx={end.x} cy={end.y} r="4.2" />
+          <text className="learning-next-label" x={end.x} y={end.y - 13} textAnchor="end">What's next?</text>
         </svg>
-      </div>
-
-      <p className="data-lens-help" id="data-lens-help">Hover or tap a row to turn its numbers into a chart. Use arrow keys when focused.</p>
+        <span className="learning-caption">Always expanding my <strong>learning curve.</strong></span>
+      </button>
     </figure>
   );
 }
@@ -814,7 +750,7 @@ function App() {
 
       <main>
         {/* HERO */}
-        <section className="hero page-width hero-with-lens" id="home" ref={heroRef}>
+        <section className="hero page-width hero-with-learning" id="home" ref={heroRef}>
           <AnalyticalField heroRef={heroRef} theme={theme} />
           <div className="hero-content">
             <Reveal>
@@ -872,8 +808,8 @@ function App() {
               <p className="hero-location">BASED IN {profile.location.toUpperCase()}</p>
             </Reveal>
           </div>
-          <div className="hero-aside hero-lens-aside">
-            <DataLens />
+          <div className="hero-aside hero-learning-aside">
+            <LearningCurve />
           </div>
         </section>
         <SkillsTicker />
