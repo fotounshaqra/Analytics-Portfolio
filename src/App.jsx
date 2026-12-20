@@ -654,6 +654,95 @@ function learningPath(from, to, steps = 38) {
   }).join(" ");
 }
 const learningCurrent = .74;
+// Keep the visual styling with this component so an older stylesheet cannot render filled black SVG paths.
+const learningCurveStyles = `
+@media (min-width: 901px) {
+  .hero-with-learning {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr);
+    gap: 55px;
+  }
+}
+.hero-learning-aside { padding-left: 24px; }
+.learning-figure { width: 100%; max-width: 430px; margin: 0; }
+.learning-control {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--text-main, #172440);
+  display: block;
+  width: 100%;
+  font: inherit;
+  cursor: pointer;
+  border-radius: 6px;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.learning-control:focus-visible { outline: 1px dashed var(--purple, #70527e); outline-offset: 8px; }
+.learning-chart { display: block; width: 100%; height: auto; overflow: visible; }
+.learning-axes {
+  stroke: var(--lavender, #a78bb9);
+  stroke-width: .9;
+  stroke-opacity: .62;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.learning-axis-label {
+  font-size: 10px;
+  letter-spacing: .5px;
+  fill: var(--muted, #777484);
+  font-weight: 500;
+}
+.learning-area { fill: var(--lavender, #a78bb9); fill-opacity: .07; }
+.learning-main, .learning-future, .learning-continue {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.learning-main { stroke: var(--maroon, #773e59); stroke-width: 2.5; }
+.learning-future { stroke: var(--lavender, #a78bb9); stroke-width: 1.8; stroke-dasharray: 3.5 5; }
+.learning-continue {
+  stroke: var(--maroon, #773e59);
+  stroke-width: 2.5;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset .75s cubic-bezier(.22, 1, .36, 1);
+}
+.learning-milestone { fill: var(--purple, #70527e); stroke: var(--page-bg, #faf9fb); stroke-width: 1.3; }
+.learning-current { fill: var(--maroon, #773e59); }
+.learning-next {
+  fill: var(--page-bg, #faf9fb);
+  stroke: var(--lavender, #a78bb9);
+  stroke-width: 1.4;
+  transition: fill .25s ease .45s, stroke .25s ease .45s;
+}
+.learning-next-label {
+  font-size: 11px;
+  fill: var(--maroon, #773e59);
+  font-weight: 700;
+}
+.learning-caption {
+  display: block;
+  margin-top: 11px;
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--muted, #777484);
+}
+.learning-caption strong { color: var(--maroon, #773e59); font-weight: 700; }
+.learning-control:is([aria-pressed="true"], :focus-visible) .learning-continue { stroke-dashoffset: 0; }
+.learning-control:is([aria-pressed="true"], :focus-visible) .learning-next { fill: var(--maroon, #773e59); stroke: var(--maroon, #773e59); }
+@media (hover: hover) {
+  .learning-control:hover .learning-continue { stroke-dashoffset: 0; }
+  .learning-control:hover .learning-next { fill: var(--maroon, #773e59); stroke: var(--maroon, #773e59); }
+}
+@media (max-width: 900px) {
+  .hero-learning-aside { padding: 28px 0 0; min-height: 0; }
+  .learning-figure { max-width: 400px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .learning-control * { transition: none !important; }
+}
+`;
 
 function LearningCurve() {
   const [expanded, setExpanded] = useState(false);
@@ -661,22 +750,23 @@ function LearningCurve() {
   const current = learningPoint(learningCurrent);
   return (
     <figure className="learning-figure">
+      <style>{learningCurveStyles}</style>
       <button type="button" className="learning-control"
         aria-label="Always expanding my learning curve. Illustrative S-shaped progression of knowledge with experience. Continue the curve."
         aria-pressed={expanded} onClick={() => setExpanded(current => !current)}
         onKeyDown={event => { if (event.key === "Escape") setExpanded(false); }}>
-        <svg className="learning-chart" viewBox="0 0 380 255" aria-hidden="true">
-          <path className="learning-axes" d="M44 31 V208 H361 M40 36 L44 31 L48 36 M356 204 L361 208 L356 212" />
-          <text className="learning-axis-label" x="44" y="19">Knowledge</text>
-          <text className="learning-axis-label" x="353" y="229" textAnchor="end">Experience</text>
-          <path className="learning-area"
+        <svg className="learning-chart" viewBox="0 0 380 255" aria-hidden="true" fill="none">
+          <path className="learning-axes" fill="none" stroke="var(--lavender, #a78bb9)" d="M44 31 V208 H361 M40 36 L44 31 L48 36 M356 204 L361 208 L356 212" />
+          <text className="learning-axis-label" fill="var(--muted, #777484)" x="44" y="19">Knowledge</text>
+          <text className="learning-axis-label" fill="var(--muted, #777484)" x="353" y="229" textAnchor="end">Experience</text>
+          <path className="learning-area" fill="var(--lavender, #a78bb9)" fillOpacity=".07"
             d={`${learningPath(0, learningCurrent)} L${learningPoint(learningCurrent).x} 208 L44 208 Z`} />
-          <path className="learning-main" d={learningPath(0, learningCurrent)} />
-          <path className="learning-future" d={learningPath(learningCurrent, 1)} />
-          <path className="learning-continue" d={learningPath(learningCurrent, 1)} pathLength="1" />
-          <circle className="learning-milestone learning-current" cx={current.x} cy={current.y} r="5" />
-          <circle className="learning-next" cx={end.x} cy={end.y} r="4.2" />
-          <text className="learning-next-label" x={end.x} y={end.y - 13} textAnchor="end">What's next?</text>
+          <path className="learning-main" fill="none" stroke="var(--maroon, #773e59)" strokeWidth="2.5" d={learningPath(0, learningCurrent)} />
+          <path className="learning-future" fill="none" stroke="var(--lavender, #a78bb9)" strokeWidth="1.8" strokeDasharray="3.5 5" d={learningPath(learningCurrent, 1)} />
+          <path className="learning-continue" fill="none" stroke="var(--maroon, #773e59)" strokeWidth="2.5" strokeDasharray="1" strokeDashoffset="1" d={learningPath(learningCurrent, 1)} pathLength="1" />
+          <circle className="learning-milestone learning-current" fill="var(--maroon, #773e59)" cx={current.x} cy={current.y} r="5" />
+          <circle className="learning-next" fill="var(--page-bg, #faf9fb)" stroke="var(--lavender, #a78bb9)" cx={end.x} cy={end.y} r="4.2" />
+          <text className="learning-next-label" fill="var(--maroon, #773e59)" x={end.x} y={end.y - 13} textAnchor="end">What's next?</text>
         </svg>
         <span className="learning-caption">Always expanding my <strong>learning curve.</strong></span>
       </button>
