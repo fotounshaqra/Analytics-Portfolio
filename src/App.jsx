@@ -640,9 +640,12 @@ function StatisticalIntro({ onDone }) {
   );
 }
 
-// An illustrative learning curve, not a plot of measured proficiency.
+// An illustrative sigmoid learning curve, not a plot of measured proficiency.
 function learningPoint(t) {
-  return { x: 44 + 307 * t, y: 206 - 172 * (1 - Math.exp(-2.4 * t)) };
+  // Slow acquisition, rapid improvement, and progressively smaller gains.
+  const sigmoid = u => 1 / (1 + Math.exp(-9.6 * (u - .5)));
+  const progress = (sigmoid(t) - sigmoid(0)) / (sigmoid(1) - sigmoid(0));
+  return { x: 44 + 307 * t, y: 204 - 157 * progress };
 }
 function learningPath(from, to, steps = 38) {
   return Array.from({ length: steps + 1 }, (_, i) => {
@@ -659,7 +662,7 @@ function LearningCurve() {
   return (
     <figure className="learning-figure">
       <button type="button" className="learning-control"
-        aria-label="Always expanding my learning curve. Illustrative progression of knowledge with experience. Continue the curve."
+        aria-label="Always expanding my learning curve. Illustrative S-shaped progression of knowledge with experience. Continue the curve."
         aria-pressed={expanded} onClick={() => setExpanded(current => !current)}
         onKeyDown={event => { if (event.key === "Escape") setExpanded(false); }}>
         <svg className="learning-chart" viewBox="0 0 380 255" aria-hidden="true">
