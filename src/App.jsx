@@ -56,7 +56,7 @@ function Reveal({ children, delay = 0 }) {
 
 
 function SectionHeading({ number, title, description }) {
-  const formulas = { "01": "P(F)", "02": "P(E | F)", "03": "P(F | E) = P(E | F)P(F) / P(E)", "04": "Posteriorₜ = Priorₜ₊₁" };
+  const formulas = { "01": "P(Foundation)", "02": "P(Experience|Foundation)", "03": "P(Foundation|Experience) = P(Experience|Foundation) P(Foundation)/ P(Experience)", "04": "Posteriorₜ = Priorₜ₊₁" };
   const sectionNames = {
     "01": "THE PRIOR", "02": "THE LIKELIHOOD",
     "03": "THE POSTERIOR", "04": "THE NEXT ITERATION", "05": "CONTACT"
