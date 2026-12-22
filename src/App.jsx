@@ -933,8 +933,8 @@ function App() {
 
     <SectionHeading
               number="02"
-              title="Learning through experience."
-              description="Real-world datasets, business constraints, and industry experience put theoretical assumptions to the test."
+              title="Experience."
+              description="Real-world datasets and business bottlenecks put theoretical assumptions to the test."
             />
 
     <div className="timeline">
