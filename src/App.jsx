@@ -959,8 +959,7 @@ function App() {
         <section className="section page-width" id="about">
           <SectionHeading
               number="03"
-              title="Turning knowledge into impact."
-              description="Updating my academic foundation with hands-on industry evidence has shaped the analyst I am today."
+              title="Impact."
             />
 <Reveal>
   <div className="about-layout">
