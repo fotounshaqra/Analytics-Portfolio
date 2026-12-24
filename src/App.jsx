@@ -56,7 +56,7 @@ function Reveal({ children, delay = 0 }) {
 
 
 function SectionHeading({ number, title, description }) {
-  const formulas = { "01": "P(Foundation)", "02": "P(Experience|Foundation)", "03": "P(Foundation|Experience) = P(Experience|Foundation) P(Foundation)/ P(Experience)", "04": "Posteriorₜ = Priorₜ₊₁" };
+  const formulas = { "01": "P(F)", "02": "P(E | F)", "03": "P(F | E) = P(E | F)P(F) / P(E)", "04": "Posteriorₜ = Priorₜ₊₁" };
   const sectionNames = {
     "01": "THE PRIOR", "02": "THE LIKELIHOOD",
     "03": "THE POSTERIOR", "04": "THE NEXT ITERATION", "05": "CONTACT"
@@ -587,6 +587,9 @@ function TrendNavigation({ menuOpen, closeMenu }) {
 const introStages = ["Collecting data", "Processing information", "Extracting insights", "Visualizing results", "Ready to explore"];
 const INTRO_SESSION_KEY = "portfolio-statistical-intro-seen";
 
+// Illustrative, equal-width histogram bins for the loading animation.
+const introHistogramBins = [5, 9, 16, 28, 44, 65, 88, 108, 120, 108, 88, 65, 44, 28, 16, 9, 5];
+
 function shouldShowStatisticalIntro() {
   if (typeof window === "undefined" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return false;
   try { return sessionStorage.getItem(INTRO_SESSION_KEY) !== "yes"; } catch { return true; }
@@ -627,12 +630,42 @@ function StatisticalIntro({ onDone }) {
         <div className="intro-monogram">F<span>.</span></div>
         <span className="intro-stage" role="status">{introStages[stage]}</span>
         <div className="intro-percent" aria-hidden="true">{progress}<small>%</small></div>
-        <svg className="intro-plot" viewBox="0 0 320 64" aria-hidden="true">
-          <path d="M0 56 L50 48 L90 52 L135 31 L180 38 L230 18 L270 24 L320 4" fill="none" stroke="#ffffff25" strokeWidth="2" />
-          <path d="M0 56 L50 48 L90 52 L135 31 L180 38 L230 18 L270 24 L320 4" fill="none" stroke="#c1a4d0" strokeWidth="2" pathLength="100" strokeDasharray={`${progress} 100`} />
-        </svg>
-        <div className="intro-progress" role="progressbar" aria-label="Introduction progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}>
-          <span style={{ width: `${progress}%` }} />
+        <div
+          className="intro-histogram"
+          role="progressbar"
+          aria-label="Introduction progress"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={progress}
+          style={{ width: "100%", marginTop: 26 }}
+        >
+          <svg
+            viewBox="0 0 340 126"
+            aria-hidden="true"
+            style={{ display: "block", width: "100%", height: "auto", maxHeight: 126 }}
+          >
+            {introHistogramBins.map((height, index) => {
+              const fill = Math.max(0, Math.min(1, progress / 100 * introHistogramBins.length - index));
+              const visibleHeight = height * fill;
+              return (
+                <g key={index}>
+                  <rect
+                    x={index * 20} y={124 - height}
+                    width={20} height={height}
+                    fill="#c1a4d0" fillOpacity={0.14}
+                    stroke="#172440" strokeWidth={1.2}
+                  />
+                  <rect
+                    x={index * 20} y={124 - visibleHeight}
+                    width={20} height={visibleHeight}
+                    fill="#c1a4d0"
+                    stroke="#172440" strokeWidth={1.2}
+                    className="intro-histogram-bin"
+                  />
+                </g>
+              );
+            })}
+          </svg>
         </div>
         <button ref={skipRef} className="intro-skip" type="button" onClick={onDone}>Skip intro</button>
       </div>
@@ -933,8 +966,8 @@ function App() {
 
     <SectionHeading
               number="02"
-              title="Experience."
-              description="Real-world datasets and business bottlenecks put theoretical assumptions to the test."
+              title="Learning through experience."
+              description="Real-world datasets, business constraints, and industry experience put theoretical assumptions to the test."
             />
 
     <div className="timeline">
@@ -959,7 +992,8 @@ function App() {
         <section className="section page-width" id="about">
           <SectionHeading
               number="03"
-              title="Impact."
+              title="Turning knowledge into impact."
+              description="Updating my academic foundation with hands-on industry evidence has shaped the analyst I am today."
             />
 <Reveal>
   <div className="about-layout">
