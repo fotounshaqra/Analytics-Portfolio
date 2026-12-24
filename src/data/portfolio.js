@@ -4,10 +4,6 @@ export const profile = {
   title: "Data & BI Analyst",
 
   tagline: "Turning data into decisions, and insights into impact.",
-
- introductionBold: "Problem solver and numbers geek",
-introduction:
-  ", thriving at the intersection of data, business, and communication.",
   location: "Jeddah, Saudi Arabia",
 
   email: "shaqrafotoun@gmail.com",
