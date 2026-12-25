@@ -129,23 +129,25 @@ function SkillsTicker() {
   );
 }
 
-// Confirmed examples are separated from general skill applications.
-// Add a context when you have a specific project or professional example to share.
+// Confirmed employers are listed explicitly so future job entries do not
+// automatically imply that a skill was used at a new company.
+const confirmedAnalyticsEmployers = [
+  "Beiersdorf",
+  "L’Oréal",
+  "Unilever",
+  "Panda Retail Company – Savola Group"
+];
+
+// Unconfirmed skills retain their earlier application descriptions.
 const skillEvidence = {
   "Power BI": {
-    application: "Building interactive business reports and dashboards.",
-    context: "Professional dashboards — confidential, so the underlying reports are not published."
-  },
-  "Google Data Studio (Looker)": {
-    application: "Creating visual reports from connected data sources."
+    locations: confirmedAnalyticsEmployers
   },
   "Tableau": {
-    application: "Exploring sales and retail data through interactive visualizations.",
-    projects: true
+    locations: ["Personal Projects"]
   },
   "Microsoft Excel": {
-    application: "Analyzing sales data, building reports and tracking performance.",
-    context: "Sales analytics and reporting."
+    locations: confirmedAnalyticsEmployers
   },
   "A/B Testing": {
     application: "Comparing alternatives and assessing differences with statistical evidence."
@@ -260,6 +262,7 @@ button.skill-face { cursor: pointer; }
   letter-spacing: .85px;
 }
 .skill-evidence p { margin: 0; font-size: 12px; line-height: 1.55; color: inherit; }
+.skill-evidence .skill-evidence-companies { font-weight: 600; overflow-wrap: anywhere; }
 .skill-evidence .skill-evidence-context { margin-top: 4px; color: #f0d8ef; }
 .skill-evidence-links { display: grid; gap: 4px; margin-top: 6px; }
 .skill-evidence-links a {
@@ -296,7 +299,7 @@ function SkillEvidenceItem({ item, id }) {
   const related = evidence?.projects
     ? projects.filter(project => project.tools?.includes(item))
     : [];
-  const hasContext = Boolean(evidence?.context || related.length);
+  const hasContext = Boolean(evidence?.locations?.length || evidence?.context || related.length);
   const faceContent = (
     <>
       <span className="skill-icon" style={{ color: color || "var(--purple)" }} aria-hidden="true">
@@ -355,7 +358,9 @@ function SkillEvidenceItem({ item, id }) {
       </button>
       <div className="skill-evidence" id={id} aria-hidden={!revealed}>
         <span className="skill-evidence-label">{hasContext ? "Where I used this skill" : "Application"}</span>
-        <p>{evidence.application}</p>
+        {evidence.locations?.length ? (
+          <p className="skill-evidence-companies">{evidence.locations.join(" · ")}</p>
+        ) : <p>{evidence.application}</p>}
         {evidence.context && <p className="skill-evidence-context">{evidence.context}</p>}
         {related.length > 0 && (
           <div className="skill-evidence-links">
