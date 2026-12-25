@@ -129,9 +129,252 @@ function SkillsTicker() {
   );
 }
 
+// Confirmed examples are separated from general skill applications.
+// Add a context when you have a specific project or professional example to share.
+const skillEvidence = {
+  "Power BI": {
+    application: "Building interactive business reports and dashboards.",
+    context: "Professional dashboards — confidential, so the underlying reports are not published."
+  },
+  "Google Data Studio (Looker)": {
+    application: "Creating visual reports from connected data sources."
+  },
+  "Tableau": {
+    application: "Exploring sales and retail data through interactive visualizations.",
+    projects: true
+  },
+  "Microsoft Excel": {
+    application: "Analyzing sales data, building reports and tracking performance.",
+    context: "Sales analytics and reporting."
+  },
+  "A/B Testing": {
+    application: "Comparing alternatives and assessing differences with statistical evidence."
+  },
+  "Root Cause Analysis": {
+    application: "Investigating the factors behind changes in performance."
+  },
+  "Market Research": {
+    application: "Exploring markets, customer behavior and commercial trends."
+  },
+  "ETL": {
+    application: "Extracting, transforming and loading data for analysis."
+  },
+  "Power Query": {
+    application: "Cleaning, reshaping and combining data for repeatable reporting."
+  },
+  "SQL": {
+    application: "Querying, joining and aggregating structured data."
+  },
+  "DAX": {
+    application: "Creating business measures for growth, variance and year-over-year comparisons."
+  },
+  "TMDL": {
+    application: "Defining and managing tabular semantic-model metadata."
+  },
+  "Sales Analytics": {
+    application: "Understanding sales performance, channels and forecast tracking.",
+    context: "Sales and sell-out reporting across Modern Trade, Pharmacy and Traditional Trade."
+  },
+  "KPI Dashboards": {
+    application: "Visualizing key indicators to monitor business performance.",
+    context: "Public Tableau dashboards and confidential Power BI dashboards."
+  },
+  "Stakeholder Communication": {
+    application: "Communicating requirements, analytical findings and insights to business audiences."
+  },
+  "Business Intelligence": {
+    application: "Turning data into reports that support decision-making.",
+    context: "Sales reporting, channel analysis and dashboard development."
+  }
+};
+
+// The evidence lives inside the skill tile; a clip-path wipes across it.
+const skillEvidenceStyles = `
+.static-skills .skill-icon-list { gap: 10px; }
+.static-skills .skill-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(100px, auto);
+  align-items: stretch;
+  gap: 0;
+  position: relative;
+  min-width: 0;
+  border: 1px solid var(--border-color, #e9e5eb);
+  border-radius: 7px;
+  overflow: hidden;
+  isolation: isolate;
+}
+.static-skills .skill-row:focus-within {
+  outline: 2px solid var(--lavender, #a78bb9);
+  outline-offset: 3px;
+}
+.skill-row .skill-face {
+  grid-area: 1 / 1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+  padding: 13px 16px;
+  border: 0;
+  background: var(--card-bg, #fff);
+  color: var(--text-main, #172440);
+  font: inherit;
+  text-align: left;
+}
+button.skill-face { cursor: pointer; }
+.skill-face:focus-visible { outline: none; }
+.skill-row .skill-label { min-width: 0; overflow-wrap: anywhere; }
+.skill-row .skill-evidence {
+  grid-area: 1 / 1;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  padding: 14px 16px;
+  background: #773e59;
+  color: #faf9fb;
+  text-align: left;
+  font-size: 12px;
+  line-height: 1.55;
+  clip-path: inset(0 100% 0 0);
+  visibility: hidden;
+  pointer-events: none;
+  transition: clip-path .42s cubic-bezier(.22,1,.36,1), visibility 0s linear .42s;
+}
+[data-theme="dark"] .skill-row .skill-evidence { background: #56364f; }
+.skill-row[data-revealed="true"] .skill-evidence {
+  clip-path: inset(0 0 0 0);
+  visibility: visible;
+  transition: clip-path .42s cubic-bezier(.22,1,.36,1), visibility 0s;
+}
+.skill-evidence-label {
+  display: block;
+  margin: 0 0 5px;
+  font-size: 10px;
+  line-height: 1.3;
+  font-weight: 700;
+  color: #f0d8ef;
+  text-transform: uppercase;
+  letter-spacing: .85px;
+}
+.skill-evidence p { margin: 0; font-size: 12px; line-height: 1.55; color: inherit; }
+.skill-evidence .skill-evidence-context { margin-top: 4px; color: #f0d8ef; }
+.skill-evidence-links { display: grid; gap: 4px; margin-top: 6px; }
+.skill-evidence-links a {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  width: fit-content;
+  max-width: 100%;
+  font-size: 11px;
+  font-weight: 600;
+  color: #fff;
+  overflow-wrap: anywhere;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.skill-row[data-revealed="true"] .skill-evidence-links a { pointer-events: auto; }
+.skill-evidence-links a:hover { color: #f0d8ef; }
+.skill-evidence-links a:focus-visible { outline: 1px dashed #f0d8ef; outline-offset: 2px; }
+.skill-evidence-links svg { flex-shrink: 0; }
+@media (max-width: 600px) {
+  .skill-row .skill-face, .skill-row .skill-evidence { padding: 12px; }
+  .static-skills .skill-row { grid-template-rows: minmax(104px, auto); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skill-row .skill-evidence, .skill-row[data-revealed="true"] .skill-evidence { transition: none; }
+}
+`;
+
+function SkillEvidenceItem({ item, id }) {
+  const [revealed, setRevealed] = useState(false);
+  const faceRef = useRef(null);
+  const [SkillIcon, color] = skillIcons[item] || [BarChart3];
+  const evidence = skillEvidence[item];
+  const related = evidence?.projects
+    ? projects.filter(project => project.tools?.includes(item))
+    : [];
+  const hasContext = Boolean(evidence?.context || related.length);
+  const faceContent = (
+    <>
+      <span className="skill-icon" style={{ color: color || "var(--purple)" }} aria-hidden="true">
+        <SkillIcon size={20} strokeWidth={1.8} />
+      </span>
+      <span className="skill-label">{item}</span>
+    </>
+  );
+
+  if (!evidence) return <li className="skill-row"><div className="skill-face">{faceContent}</div></li>;
+
+  return (
+    <li
+      className="skill-row"
+      data-revealed={revealed ? "true" : undefined}
+      onPointerEnter={event => {
+        if (event.pointerType === "mouse") setRevealed(true);
+      }}
+      onPointerLeave={event => {
+        if (event.pointerType === "mouse" &&
+            !event.currentTarget.contains(document.activeElement?.matches(":focus-visible") ? document.activeElement : null)) {
+          setRevealed(false);
+        }
+      }}
+      onFocusCapture={event => {
+        if (event.target.matches(":focus-visible")) setRevealed(true);
+      }}
+      onBlurCapture={event => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setRevealed(false);
+      }}
+      onKeyDown={event => {
+        if (event.key === "Escape") {
+          if (event.target !== faceRef.current) faceRef.current?.focus();
+          setRevealed(false);
+        }
+      }}
+    >
+      <button
+        ref={faceRef}
+        type="button"
+        className="skill-face"
+        aria-expanded={revealed}
+        aria-controls={id}
+        onClick={event => {
+          if (event.detail === 0 ||
+              event.nativeEvent.pointerType === "touch" ||
+              event.nativeEvent.pointerType === "pen" ||
+              !window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+            setRevealed(value => !value);
+          } else {
+            setRevealed(true);
+          }
+        }}
+      >
+        {faceContent}
+      </button>
+      <div className="skill-evidence" id={id} aria-hidden={!revealed}>
+        <span className="skill-evidence-label">{hasContext ? "Where I used this skill" : "Application"}</span>
+        <p>{evidence.application}</p>
+        {evidence.context && <p className="skill-evidence-context">{evidence.context}</p>}
+        {related.length > 0 && (
+          <div className="skill-evidence-links">
+            {related.map(project => project.link ? (
+              <a href={project.link} target="_blank" rel="noreferrer" key={project.number} tabIndex={revealed ? 0 : -1}>
+                {project.title}<ArrowUpRight size={12} aria-hidden="true" />
+              </a>
+            ) : <span key={project.number}>{project.title}</span>)}
+          </div>
+        )}
+      </div>
+    </li>
+  );
+}
+
 function StaticSkills() {
   return (
     <Reveal>
+      <style>{skillEvidenceStyles}</style>
       <h3 className="skills-title">Skills</h3>
       <div className="skills-grid static-skills">
         {skills.map((group, index) => (
@@ -139,17 +382,13 @@ function StaticSkills() {
             <span className="card-number">0{index + 1}</span>
             <h3>{group.category}</h3>
             <ul className="skill-icon-list">
-              {group.items.map(item => {
-                const [SkillIcon, color] = skillIcons[item] || [BarChart3];
-                return (
-                  <li key={item}>
-                    <span className="skill-icon" style={{ color: color || "var(--purple)" }} aria-hidden="true">
-                      <SkillIcon size={20} strokeWidth={1.8} />
-                    </span>
-                    <span>{item}</span>
-                  </li>
-                );
-              })}
+              {group.items.map((item, itemIndex) => (
+                <SkillEvidenceItem
+                  item={item}
+                  key={item}
+                  id={`skill-evidence-${index}-${itemIndex}`}
+                />
+              ))}
             </ul>
           </article>
         ))}
