@@ -631,7 +631,6 @@ function AnalyticalField({ heroRef, theme }) {
   );
 }
 
-const weeklySales = [98, 104, 101, 107, 99, 42, 103, 108];
 // Counts of roles with disclosed sectors, excluding the confidential role.
 const sectorData = [
   { name: "FMCG", count: 3, color: "#894969" },
@@ -666,17 +665,7 @@ function SectorPie() {
   );
 }
 
-const rQuote = value => JSON.stringify(String(value));
-const careerPreview = experience.slice(0, 3);
-const rCells = [
-  {
-    id: "summary", label: "Descriptive statistics",
-    code: `sales <- c(${weeklySales.join(", ")})\n\nmean(sales)\nmedian(sales)\nsd(sales)`,
-    dataType: "Simulated weekly sales"
-  },
-  {
-    id: "sectors", label: "Sectors I've worked in",
-    code: `# Roles with disclosed sectors only
+const sectorCode = `# Roles with disclosed sectors only
 sectors <- c(${sectorData.map(sector => `${sector.name} = ${sector.count}`).join(", ")})
 pct <- 100 * sectors / sum(sectors)
 
@@ -685,70 +674,38 @@ pie(sectors,
     col = c(${sectorData.map(sector => JSON.stringify(sector.color)).join(", ")}),
     clockwise = TRUE,
     init.angle = 90,
-    main = "Sectors I've worked in")`,
-    dataType: "Portfolio sectors"
-  },
-  {
-    id: "career", label: "Explore my experience",
-    code: `experience <- data.frame(\n  role = c(${careerPreview.map(item => rQuote(item.title)).join(",\n           ")}),\n  company = c(${careerPreview.map(item => rQuote(item.organization)).join(",\n              ")})\n)\n\nhead(experience, 3)`,
-    dataType: "Portfolio experience"
-  }
-];
+    main = "Sectors I've worked in")`;
 
 function RNotebook() {
-  const [selected, setSelected] = useState("summary");
-  const [result, setResult] = useState(null);
-  const cell = rCells.find(item => item.id === selected);
-  const runCell = () => {
-    if (selected === "career") {
-      setResult({ type: "career" });
-    } else if (selected === "summary") {
-      const mean = weeklySales.reduce((sum, value) => sum + value, 0) / weeklySales.length;
-      const ordered = [...weeklySales].sort((a, b) => a - b);
-      const median = (ordered[3] + ordered[4]) / 2;
-      const sd = Math.sqrt(weeklySales.reduce((sum, value) => sum + (value - mean) ** 2, 0) / (weeklySales.length - 1));
-      setResult({ type: "text", value: `> mean(sales)\n[1] ${mean.toFixed(2)}\n\n> median(sales)\n[1] ${median.toFixed(2)}\n\n> sd(sales)\n[1] ${sd.toFixed(2)}` });
-    } else {
-      setResult({ type: "sectors" });
-    }
-  };
+  const [hasRun, setHasRun] = useState(false);
   return (
     <div className="r-notebook-section" aria-labelledby="r-notebook-title">
-      <div className="demo-section-heading"><h3 id="r-notebook-title">My R Notebook</h3>
-        <p>A small look at statistical thinking in code. Choose an example and run the preview.</p>
+      <div className="demo-section-heading">
+        <h3 id="r-notebook-title">My R Notebook</h3>
+        <p>Run the code to explore the sectors I've worked in.</p>
       </div>
       <div className="r-notebook">
         <div className="r-notebook-toolbar">
           <span className="r-language-mark">R</span>
           <span>portfolio_analysis.R</span>
-          <span className="r-toolbar-kind">R examples</span>
-        </div>
-        <div className="r-cell-selector" aria-label="Choose R example">
-          {rCells.map(item => (
-            <button key={item.id} type="button" aria-pressed={selected === item.id}
-              className={selected === item.id ? "demo-selected" : ""}
-              onClick={() => { setSelected(item.id); setResult(null); }}>{item.label}</button>
-          ))}
+          <span className="r-toolbar-kind">R code</span>
         </div>
         <div className="r-notebook-columns">
           <div className="r-code-panel">
-            <div className="r-panel-heading"><span>{cell.dataType}</span><button type="button" className="r-run" onClick={runCell}>▶ Run cell</button></div>
-            <pre tabIndex={0}><code>{cell.code}</code></pre>
+            <div className="r-panel-heading">
+              <span>Sectors I've worked in</span>
+              <button type="button" className="r-run" onClick={() => setHasRun(true)}>▶ Run cell</button>
+            </div>
+            <pre tabIndex={0}><code>{sectorCode}</code></pre>
           </div>
           <div className="r-result-panel">
             <div className="r-panel-heading"><span>Output</span></div>
             <div className="r-result" aria-live="polite">
-              {result === null ? <p className="r-empty">Run the cell to see the result.</p> :
-                result.type === "sectors" ? <SectorPie /> :
-                result.type === "career" ? (
-                  <div className="r-table-wrap"><table><thead><tr><th>Role</th><th>Company</th></tr></thead>
-                    <tbody>{careerPreview.map((item, i) => <tr key={i}><td>{item.title}</td><td>{item.organization}</td></tr>)}</tbody>
-                  </table></div>
-                ) : <pre>{result.value}</pre>}
+              {hasRun ? <SectorPie /> : <p className="r-empty">Run the cell to see the result.</p>}
             </div>
           </div>
         </div>
-        <p className="r-notebook-note">Browser-calculated previews of valid R examples. This is not a live R runtime; you can copy the code into R or RStudio.</p>
+        <p className="r-notebook-note">Browser-calculated preview of the R code. This is not a live R runtime; you can copy the code into R or RStudio.</p>
       </div>
     </div>
   );
