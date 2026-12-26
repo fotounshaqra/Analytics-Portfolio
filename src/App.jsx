@@ -184,7 +184,7 @@ const skillEvidence = {
   },
   "KPI Dashboards": {
     application: "Visualizing key indicators to monitor business performance.",
-    context: "Public Tableau dashboards and confidential Power BI dashboards."
+    context: "Public Tableau dashboards and Power BI dashboards."
   },
   "Stakeholder Communication": {
     application: "Communicating requirements, analytical findings and insights to business audiences."
@@ -636,7 +636,6 @@ function AnalyticalField({ heroRef, theme }) {
   );
 }
 
-// Counts of roles with disclosed sectors, excluding the confidential role.
 const sectorData = [
   { name: "FMCG", count: 3, color: "#894969" },
   { name: "Retail", count: 1, color: "#B99AD6" }
@@ -665,7 +664,7 @@ function SectorPie() {
           </li>
         ))}
       </ul>
-      <figcaption>Share of four roles with disclosed sectors, not time spent. Confidential role excluded.</figcaption>
+
     </figure>
   );
 }
