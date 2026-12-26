@@ -56,7 +56,12 @@ function Reveal({ children, delay = 0 }) {
 
 
 function SectionHeading({ number, title, description }) {
-  const formulas = { "01": "P(F)", "02": "P(E | F)", "03": "P(F | E) = P(E | F)P(F) / P(E)", "04": "Posteriorₜ = Priorₜ₊₁" };
+  const formulas = {
+    "01": "P(Foundation)",
+    "02": "P(Data | Foundation)",
+    "03": "P(Foundation | Data) = P(Data | Foundation) × P(Foundation) / P(Data)",
+    "04": "Posteriorₜ = Priorₜ₊₁"
+  };
   const sectionNames = {
     "01": "THE PRIOR", "02": "THE LIKELIHOOD",
     "03": "THE POSTERIOR", "04": "THE NEXT ITERATION", "05": "CONTACT"
@@ -75,7 +80,7 @@ function SectionHeading({ number, title, description }) {
     >
       {number && <p className="eyebrow">{number} / {sectionNames[number] || "PORTFOLIO"}</p>}
       <h2>{title}</h2>
-      {formulas[number] && <p style={{ color: "var(--purple)", fontFamily: "monospace", fontSize: "16px" }}>{formulas[number]}</p>}
+      {formulas[number] && <p style={{ color: "var(--purple)", fontFamily: "monospace", fontSize: "16px", lineHeight: 1.6, overflowWrap: "anywhere" }}>{formulas[number]}</p>}
       {description && (
         <p className="section-description">{description}</p>
       )}
@@ -1624,4 +1629,4 @@ function App() {
   );
 }
 
-export default App;
+export default App;   }
