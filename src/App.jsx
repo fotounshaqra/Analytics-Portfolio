@@ -669,7 +669,7 @@ function SectorPie() {
   );
 }
 
-const sectorCode = `
+const sectorCode = `# Roles with disclosed sectors only
 sectors <- c(${sectorData.map(sector => `${sector.name} = ${sector.count}`).join(", ")})
 pct <- 100 * sectors / sum(sectors)
 
@@ -789,7 +789,7 @@ function TrendNavigation({ menuOpen, closeMenu }) {
   );
 }
 
-const introStages = ["Collecting data", "Processing information", "Extracting insights", "Visualizing results", "Ready to explore"];
+const introStages = ["Initializing portfolio", "Processing information", "Extracting insights", "Visualizing results", "Ready to explore"];
 const INTRO_SESSION_KEY = "portfolio-statistical-intro-seen";
 
 // Illustrative, equal-width histogram bins for the loading animation.
@@ -1148,7 +1148,7 @@ function App() {
         <section className="section page-width" id="education">
           <SectionHeading
               number="01"
-              title="Education."
+              title="Where it all began."
               description="Before observing real-world data, every model starts with a baseline belief. This is mine."
             />
 
@@ -1171,8 +1171,8 @@ function App() {
 
     <SectionHeading
               number="02"
-              title="Experience."
-              description="Real-world datasets put theories to the test."
+              title="Learning through experience."
+              description="Real-world datasets, business constraints, and industry experience put theoretical assumptions to the test."
             />
 
     <div className="timeline">
@@ -1197,7 +1197,8 @@ function App() {
         <section className="section page-width" id="about">
           <SectionHeading
               number="03"
-              title="Impact."
+              title="Turning knowledge into impact."
+              description="Updating my academic foundation with hands-on industry evidence has shaped the analyst I am today."
             />
 <Reveal>
   <div className="about-layout">
@@ -1628,4 +1629,3 @@ function App() {
 }
 
 export default App;
-
