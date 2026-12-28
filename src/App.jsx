@@ -91,7 +91,7 @@ function SectionHeading({ number, title, description }) {
 
 const skills = originalSkills.map(group => {
   if (group.category === "Data Analytics") {
-    return { ...group, category: "Analytics Tools" };
+    return { ...group, category: "Programs" };
   }
   if (group.category === "Data Management" || group.category === "Data Management & Modeling") {
     return { ...group, category: "Data Management & Modeling", items: [...new Set([...group.items, "DAX", "TMDL"])] };
@@ -1358,7 +1358,7 @@ function App() {
     <SectionHeading
               number="02"
               title="Experience"
-              description="Real-world datasets, business constraints, and industry experience put theoretical assumptions to the test."
+              description="Real-world datasets and business bottlenecks put theories to the test."
             />
 
     <div className="timeline">
