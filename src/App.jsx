@@ -381,27 +381,249 @@ function SkillEvidenceItem({ item, id }) {
   );
 }
 
+const skillModelStyles = `
+/* Connected skill tables inspired by a data-model workspace. */
+.skill-model {
+  --model-gap: 24px;
+  --model-hub-size: 116px;
+  --model-port-offset: 27px;
+  --model-link: var(--lavender);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--model-hub-size) minmax(0, 1fr);
+  grid-template-rows: auto 62px auto;
+  gap: var(--model-gap);
+  position: relative;
+  isolation: isolate;
+}
+.skill-model .skill-model-node {
+  --branch-color: var(--model-link);
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 1px solid var(--border-color);
+  border-radius: 9px;
+  background: var(--card-bg);
+  box-shadow: 0 4px 18px rgba(23, 36, 64, .045);
+  transition: border-color .2s, box-shadow .2s;
+  position: relative;
+}
+.skill-model .skill-model-node:hover,
+.skill-model .skill-model-node:focus-within {
+  --branch-color: var(--maroon);
+  transform: none;
+  border-color: var(--maroon);
+  box-shadow: 0 5px 22px rgba(112, 82, 126, .12);
+  z-index: 2;
+}
+.skill-model-node[data-model-slot="0"] { grid-column: 1; grid-row: 1; align-self: end; }
+.skill-model-node[data-model-slot="1"] { grid-column: 3; grid-row: 1; align-self: end; }
+.skill-model-node[data-model-slot="2"] { grid-column: 1; grid-row: 3; align-self: start; }
+.skill-model-node[data-model-slot="3"] { grid-column: 3; grid-row: 3; align-self: start; }
+/* Orthogonal relationships attach to a port on each table and meet the hub. */
+.skill-model .skill-model-node::after,
+.skill-model .skill-model-node::before {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  transition: border-color .2s, background-color .2s;
+  box-sizing: border-box;
+}
+.skill-model .skill-model-node::after {
+  width: calc(var(--model-gap) + var(--model-hub-size) / 2 + 1px);
+  height: calc(var(--model-port-offset) + var(--model-gap) + 1px);
+  border: 0 solid var(--branch-color);
+}
+.skill-model-node[data-model-slot="0"]::after,
+.skill-model-node[data-model-slot="1"]::after {
+  bottom: calc(-1 * var(--model-gap) - 1px);
+  border-top-width: 1.5px;
+}
+.skill-model-node[data-model-slot="2"]::after,
+.skill-model-node[data-model-slot="3"]::after {
+  top: calc(-1 * var(--model-gap) - 1px);
+  border-bottom-width: 1.5px;
+}
+.skill-model-node[data-model-slot="0"]::after,
+.skill-model-node[data-model-slot="2"]::after {
+  left: 100%;
+  border-right-width: 1.5px;
+}
+.skill-model-node[data-model-slot="1"]::after,
+.skill-model-node[data-model-slot="3"]::after {
+  right: 100%;
+  border-left-width: 1.5px;
+}
+.skill-model-node[data-model-slot="0"]::after { border-top-right-radius: 10px; }
+.skill-model-node[data-model-slot="1"]::after { border-top-left-radius: 10px; }
+.skill-model-node[data-model-slot="2"]::after { border-bottom-right-radius: 10px; }
+.skill-model-node[data-model-slot="3"]::after { border-bottom-left-radius: 10px; }
+.skill-model .skill-model-node::before {
+  width: 9px;
+  height: 9px;
+  background: var(--card-bg);
+  border: 2px solid var(--branch-color);
+  border-radius: 50%;
+  z-index: 3;
+}
+.skill-model-node[data-model-slot="0"]::before,
+.skill-model-node[data-model-slot="1"]::before { bottom: calc(var(--model-port-offset) - 4px); }
+.skill-model-node[data-model-slot="2"]::before,
+.skill-model-node[data-model-slot="3"]::before { top: calc(var(--model-port-offset) - 4px); }
+.skill-model-node[data-model-slot="0"]::before,
+.skill-model-node[data-model-slot="2"]::before { right: -5px; }
+.skill-model-node[data-model-slot="1"]::before,
+.skill-model-node[data-model-slot="3"]::before { left: -5px; }
+.skill-model-hub {
+  grid-column: 2;
+  grid-row: 2;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border: 1px solid #70527e;
+  border-radius: 9px;
+  background: #172440;
+  color: #f5f1f8;
+  font-family: Manrope, sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  position: relative;
+  z-index: 4;
+  box-shadow: 0 3px 14px rgba(23,36,64,.14);
+}
+.skill-model-hub svg { color: #c1a4d0; }
+[data-theme="dark"] .skill-model-hub { background: #29334a; border-color: #a78bb9; }
+.skill-model-header {
+  background: #70527e;
+  color: #fff;
+  padding: 13px 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-radius: 8px 8px 0 0;
+}
+.skill-model-header svg { flex-shrink: 0; opacity: .85; }
+[data-theme="dark"] .skill-model-header { background: #493653; }
+.skill-model .skill-model-node .skill-model-header h3 {
+  color: #fff;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.skill-model .skill-icon-list { gap: 0; padding: 4px 0; }
+.skill-model .skill-row {
+  grid-template-rows: minmax(62px, auto);
+  border: 0;
+  border-bottom: 1px solid var(--border-color);
+  border-radius: 0;
+  margin: 0;
+}
+.skill-model .skill-row:last-child { border-bottom: 0; }
+.skill-model .skill-row:focus-within { outline-offset: -2px; }
+.skill-model .skill-face,
+.skill-model .skill-evidence { padding: 10px 15px; }
+.skill-model .skill-face { gap: 11px; }
+.skill-model .skill-label { font-size: 13px; }
+.skill-model .skill-icon { width: 32px; height: 32px; border-radius: 5px; }
+.skill-model .skill-icon svg { width: 18px; height: 18px; }
+.skill-model .skill-evidence { font-size: 12px; }
+.skill-model .skill-evidence-label { margin-bottom: 3px; font-size: 9px; }
+@media (max-width: 820px) {
+  .skill-model {
+    --model-gap: 17px;
+    padding-left: 24px;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    gap: var(--model-gap);
+  }
+  .skill-model::before {
+    content: "";
+    position: absolute;
+    top: 27px;
+    bottom: 28px;
+    left: 7px;
+    border-left: 1.5px solid var(--model-link);
+    pointer-events: none;
+  }
+  .skill-model .skill-model-hub {
+    grid-column: 1;
+    grid-row: 1;
+    justify-self: start;
+    flex-direction: row;
+    gap: 9px;
+    padding: 12px 18px;
+    min-height: 54px;
+  }
+  .skill-model-hub::after {
+    content: "";
+    position: absolute;
+    right: 100%;
+    top: 50%;
+    width: 17px;
+    border-top: 1.5px solid var(--model-link);
+    pointer-events: none;
+  }
+  .skill-model .skill-model-node { grid-column: 1; grid-row: auto; align-self: stretch; }
+  .skill-model .skill-model-node::after {
+    top: 25px;
+    right: 100%;
+    bottom: auto;
+    left: auto;
+    width: 17px;
+    height: 0;
+    border: 0;
+    border-top: 1.5px solid var(--branch-color);
+    border-radius: 0;
+  }
+  .skill-model .skill-model-node::before {
+    top: 21px;
+    bottom: auto;
+    left: -5px;
+    right: auto;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skill-model .skill-model-node,
+  .skill-model .skill-model-node::before,
+  .skill-model .skill-model-node::after { transition: none; }
+}
+`;
+
 function StaticSkills() {
+  const groupIcons = [BarChart3, PieChart, Database, LayoutDashboard];
   return (
     <Reveal>
-      <style>{skillEvidenceStyles}</style>
-      <h3 className="skills-title">Skills</h3>
-      <div className="skills-grid static-skills">
-        {skills.map((group, index) => (
-          <article className="skill-card" key={group.category}>
-            <span className="card-number">0{index + 1}</span>
-            <h3>{group.category}</h3>
-            <ul className="skill-icon-list">
-              {group.items.map((item, itemIndex) => (
-                <SkillEvidenceItem
-                  item={item}
-                  key={item}
-                  id={`skill-evidence-${index}-${itemIndex}`}
-                />
-              ))}
-            </ul>
-          </article>
-        ))}
+      <style>{skillEvidenceStyles + skillModelStyles}</style>
+      <div className="static-skills skill-model" role="group" aria-label="Skills data model">
+        <div className="skill-model-hub">
+          <Network size={21} aria-hidden="true" />
+          <span>Analytics</span>
+        </div>
+        {skills.map((group, index) => {
+          const GroupIcon = groupIcons[index] || Database;
+          return (
+            <article className="skill-card skill-model-node" data-model-slot={index} key={group.category}>
+              <header className="skill-model-header">
+                <GroupIcon size={19} strokeWidth={1.7} aria-hidden="true" />
+                <h3>{group.category}</h3>
+              </header>
+              <ul className="skill-icon-list">
+                {group.items.map((item, itemIndex) => (
+                  <SkillEvidenceItem
+                    item={item}
+                    key={item}
+                    id={`skill-evidence-${index}-${itemIndex}`}
+                  />
+                ))}
+              </ul>
+            </article>
+          );
+        })}
       </div>
     </Reveal>
   );
@@ -1148,7 +1370,7 @@ function App() {
         <section className="section page-width" id="education">
           <SectionHeading
               number="01"
-              title="Where it all began."
+              title="Education"
               description="Before observing real-world data, every model starts with a baseline belief. This is mine."
             />
 
@@ -1171,7 +1393,7 @@ function App() {
 
     <SectionHeading
               number="02"
-              title="Learning through experience."
+              title="Experience"
               description="Real-world datasets, business constraints, and industry experience put theoretical assumptions to the test."
             />
 
@@ -1197,7 +1419,7 @@ function App() {
         <section className="section page-width" id="about">
           <SectionHeading
               number="03"
-              title="Turning knowledge into impact."
+              title="Impact"
               description="Updating my academic foundation with hands-on industry evidence has shaped the analyst I am today."
             />
 <Reveal>
@@ -1463,7 +1685,7 @@ function App() {
           <div className="page-width">
             <SectionHeading
               number="04"
-              title="Always evolving."
+              title="Tools & Skills"
               description="Every posterior becomes the prior for the next iteration. The tools, techniques and analytical methods behind my work."
             />
 
@@ -1629,3 +1851,4 @@ function App() {
 }
 
 export default App;
+
