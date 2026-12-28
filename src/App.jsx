@@ -89,11 +89,15 @@ function SectionHeading({ number, title, description }) {
 }
 
 
-const skills = originalSkills.map(group =>
-  group.category === "Data Management" || group.category === "Data Management & Modeling"
-    ? { ...group, category: "Data Management & Modeling", items: [...new Set([...group.items, "DAX", "TMDL"])] }
-    : group
-);
+const skills = originalSkills.map(group => {
+  if (group.category === "Data Analytics") {
+    return { ...group, category: "Analytics Tools" };
+  }
+  if (group.category === "Data Management" || group.category === "Data Management & Modeling") {
+    return { ...group, category: "Data Management & Modeling", items: [...new Set([...group.items, "DAX", "TMDL"])] };
+  }
+  return group;
+});
 
 const skillIcons = {
   "DAX": [Calculator, "#d5a313"],
@@ -143,7 +147,7 @@ const confirmedAnalyticsEmployers = [
   "Panda Retail Company – Savola Group"
 ];
 
-// Unconfirmed skills retain their earlier application descriptions.
+// Reveal usage information only for tools with confirmed, public context.
 const skillEvidence = {
   "Power BI": {
     locations: confirmedAnalyticsEmployers
@@ -153,45 +157,6 @@ const skillEvidence = {
   },
   "Microsoft Excel": {
     locations: confirmedAnalyticsEmployers
-  },
-  "A/B Testing": {
-    application: "Comparing alternatives and assessing differences with statistical evidence."
-  },
-  "Root Cause Analysis": {
-    application: "Investigating the factors behind changes in performance."
-  },
-  "Market Research": {
-    application: "Exploring markets, customer behavior and commercial trends."
-  },
-  "ETL": {
-    application: "Extracting, transforming and loading data for analysis."
-  },
-  "Power Query": {
-    application: "Cleaning, reshaping and combining data for repeatable reporting."
-  },
-  "SQL": {
-    application: "Querying, joining and aggregating structured data."
-  },
-  "DAX": {
-    application: "Creating business measures for growth, variance and year-over-year comparisons."
-  },
-  "TMDL": {
-    application: "Defining and managing tabular semantic-model metadata."
-  },
-  "Sales Analytics": {
-    application: "Understanding sales performance, channels and forecast tracking.",
-    context: "Sales and sell-out reporting across Modern Trade, Pharmacy and Traditional Trade."
-  },
-  "KPI Dashboards": {
-    application: "Visualizing key indicators to monitor business performance.",
-    context: "Public Tableau dashboards and Power BI dashboards."
-  },
-  "Stakeholder Communication": {
-    application: "Communicating requirements, analytical findings and insights to business audiences."
-  },
-  "Business Intelligence": {
-    application: "Turning data into reports that support decision-making.",
-    context: "Sales reporting, channel analysis and dashboard development."
   }
 };
 
@@ -600,9 +565,8 @@ function StaticSkills() {
     <Reveal>
       <style>{skillEvidenceStyles + skillModelStyles}</style>
       <div className="static-skills skill-model" role="group" aria-label="Skills data model">
-        <div className="skill-model-hub">
-          <Network size={21} aria-hidden="true" />
-          <span>Analytics</span>
+        <div className="skill-model-hub" aria-hidden="true">
+          <Network size={24} />
         </div>
         {skills.map((group, index) => {
           const GroupIcon = groupIcons[index] || Database;
@@ -1851,4 +1815,3 @@ function App() {
 }
 
 export default App;
-
