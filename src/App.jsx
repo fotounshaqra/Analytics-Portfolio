@@ -855,7 +855,7 @@ function SectorPie() {
   );
 }
 
-const sectorCode = `# Roles with disclosed sectors only
+const sectorCode = `
 sectors <- c(${sectorData.map(sector => `${sector.name} = ${sector.count}`).join(", ")})
 pct <- 100 * sectors / sum(sectors)
 
@@ -1384,7 +1384,6 @@ function App() {
           <SectionHeading
               number="03"
               title="Impact"
-              description="Updating my academic foundation with hands-on industry evidence has shaped the analyst I am today."
             />
 <Reveal>
   <div className="about-layout">
@@ -1650,7 +1649,7 @@ function App() {
             <SectionHeading
               number="04"
               title="Tools & Skills"
-              description="Every posterior becomes the prior for the next iteration. The tools, techniques and analytical methods behind my work."
+              description="Every posterior becomes the prior for the next iteration. The tools, techniques and analytical methods I use and continuously learn about."
             />
 
           
