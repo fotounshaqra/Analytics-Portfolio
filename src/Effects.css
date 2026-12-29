@@ -1,0 +1,38 @@
+/* KPI cards: full flip on hover or tap */
+.kpi-card { transition: transform .8s cubic-bezier(.22,1,.36,1), box-shadow .3s; }
+.kpi-card:hover { transform: perspective(800px) rotateY(360deg); box-shadow: 0 14px 34px rgba(112,82,126,.25); }
+
+/* Project previews: 3D tilt and zoom */
+.project-polaroid { display: block; transition: transform .5s cubic-bezier(.22,1,.36,1); }
+.project-polaroid:hover { transform: perspective(900px) rotateY(-12deg) rotateX(6deg) scale(1.06); }
+
+/* Certificates: slide, icon flips */
+.credential-row { transition: transform .35s; }
+.credential-row:hover { transform: translateX(10px); }
+.credential-icon { transition: transform .6s; }
+.credential-row:hover .credential-icon { transform: rotateY(180deg); }
+
+/* Buttons and social icons lift */
+.button, .contact-send, .social-links a { transition: transform .25s; }
+.button:hover, .contact-send:hover { transform: translateY(-4px) scale(1.04); }
+.social-links a:hover { transform: translateY(-5px) rotate(-8deg); }
+
+/* Story headlines flip in */
+.bayes .bayes-text { animation: flip-in .8s cubic-bezier(.22,1,.36,1); }
+@keyframes flip-in { from { opacity: 0; transform: perspective(900px) rotateX(-90deg); } }
+
+/* Headings and timeline rise as you scroll (supported browsers only) */
+@supports (animation-timeline: view()) {
+  .section-heading h2, .timeline-item h3 {
+    animation: rise linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 100%;
+  }
+}
+@keyframes rise { from { opacity: 0; translate: -40px 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .kpi-card, .project-polaroid, .credential-row, .credential-icon, .button, .contact-send, .social-links a { transition: none; }
+  .kpi-card:hover, .project-polaroid:hover, .credential-row:hover, .credential-row:hover .credential-icon, .button:hover, .contact-send:hover, .social-links a:hover { transform: none; }
+  .bayes .bayes-text, .section-heading h2, .timeline-item h3 { animation: none; }
+}
