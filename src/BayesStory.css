@@ -1,0 +1,13 @@
+.bayes { height: 400vh; }
+.bayes-stage { position: sticky; top: 0; height: 100vh; height: 100svh; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 4vh; padding: 90px 24px 24px; box-sizing: border-box; background: #111827; color: #f1edf7; text-align: center; }
+.bayes-text { animation: bayes-in .6s cubic-bezier(.22,1,.36,1); }
+.bayes-text span { font-family: monospace; color: #c1a4d0; }
+.bayes-text h2 { font: 800 clamp(34px, 7vw, 84px)/1.05 Manrope, sans-serif; margin: 12px 0; color: inherit; }
+.bayes-text p { color: #b4b0c1; margin: 0; }
+.bayes svg { width: min(100%, 760px); max-height: 42vh; fill: none; }
+.bayes .axis { stroke: #344057; }
+.bayes .main { stroke: #d49ab5; stroke-width: 4; }
+.bayes .next { stroke-dasharray: 9 8; }
+.bayes .ghost { stroke: #a78bb9; stroke-width: 2; stroke-dasharray: 4 6; transition: opacity .5s; }
+@keyframes bayes-in { from { opacity: 0; transform: translateY(30px); } }
+@media (prefers-reduced-motion: reduce) { .bayes-text { animation: none; } }
