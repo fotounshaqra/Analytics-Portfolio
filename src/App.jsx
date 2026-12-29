@@ -23,7 +23,7 @@ import {
   experience,
   education
 } from "./data/portfolio";
-
+import BayesStory from "./BayesStory";
 const navItems = [
   ["01", "The Prior", "#education"],
   ["02", "The Likelihood", "#experience"],
