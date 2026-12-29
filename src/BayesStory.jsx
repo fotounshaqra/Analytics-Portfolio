@@ -9,10 +9,10 @@ const v = 1 / (1 / prior.sd ** 2 + 1 / like.sd ** 2);
 const post = { mu: v * (prior.mu / prior.sd ** 2 + like.mu / like.sd ** 2), sd: Math.sqrt(v) };
 
 const chapters = [
-  ["The prior", "I started with Statistics.", "BSc, King Abdulaziz University, 2024."],
-  ["The likelihood", "Then came real data.", "Panda, Unilever, L’Oréal, Beiersdorf."],
-  ["The posterior", "Belief, updated.", "5M+ rows analyzed. 6+ dashboards built."],
-  ["The next iteration", "Now it’s my new prior.", "MSc in Artificial Intelligence, University of Jeddah."],
+  ["The prior", "Undergraduate Degree.", "BSc, King Abdulaziz University, 2024."],
+  ["The likelihood", "Experience.", "Panda, Unilever, L’Oréal, Beiersdorf."],
+  ["The posterior", "Impact.", "5M+ rows analyzed. 6+ dashboards built."],
+  ["The next iteration", "Current Degree.", "MSc in Artificial Intelligence, University of Jeddah."],
 ];
 
 function path({ mu, sd }) {
