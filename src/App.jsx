@@ -1333,6 +1333,7 @@ function App() {
           </div>
         </section>
         <SkillsTicker />
+        <BayesStory />
 
         <section className="section page-width" id="education">
           <SectionHeading
