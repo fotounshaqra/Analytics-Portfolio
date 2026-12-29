@@ -1388,7 +1388,7 @@ function App() {
           <SectionHeading
               number="03"
               title="Impact"
-              description="Updating my academic foundation with hands-on industry evidence has shaped the analyst I am today."
+      
             />
 <Reveal>
   <div className="about-layout">
