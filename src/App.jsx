@@ -91,10 +91,13 @@ function SectionHeading({ number, title, description }) {
 
 const skills = originalSkills.map(group => {
   if (group.category === "Data Analytics") {
-    return { ...group, category: "Programs" };
+    return { ...group, category: "Analytics Tools" };
   }
   if (group.category === "Data Management" || group.category === "Data Management & Modeling") {
     return { ...group, category: "Data Management & Modeling", items: [...new Set([...group.items, "DAX", "TMDL"])] };
+  }
+  if (group.category === "Dashboards & Reporting") {
+    return { ...group, category: "Insights & Decision Support" };
   }
   return group;
 });
@@ -855,7 +858,7 @@ function SectorPie() {
   );
 }
 
-const sectorCode = `
+const sectorCode = `# Roles with disclosed sectors only
 sectors <- c(${sectorData.map(sector => `${sector.name} = ${sector.count}`).join(", ")})
 pct <- 100 * sectors / sum(sectors)
 
@@ -1358,7 +1361,7 @@ function App() {
     <SectionHeading
               number="02"
               title="Experience"
-              description="Real-world datasets and business bottlenecks put theories to the test."
+              description="Real-world datasets, business constraints, and industry experience put theoretical assumptions to the test."
             />
 
     <div className="timeline">
@@ -1384,6 +1387,7 @@ function App() {
           <SectionHeading
               number="03"
               title="Impact"
+              description="Updating my academic foundation with hands-on industry evidence has shaped the analyst I am today."
             />
 <Reveal>
   <div className="about-layout">
@@ -1649,7 +1653,7 @@ function App() {
             <SectionHeading
               number="04"
               title="Tools & Skills"
-              description="Every posterior becomes the prior for the next iteration. The tools, techniques and analytical methods I use and continuously learn about."
+              description="Every posterior becomes the prior for the next iteration. The tools, techniques and analytical methods behind my work."
             />
 
           
@@ -1814,3 +1818,4 @@ function App() {
 }
 
 export default App;
+
