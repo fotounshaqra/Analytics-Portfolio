@@ -1653,7 +1653,7 @@ function App() {
             <SectionHeading
               number="04"
               title="Tools & Skills"
-              description="Every posterior becomes the prior for the next iteration. The tools, techniques and analytical methods behind my work."
+              description="Every posterior becomes the prior for the next iteration. The tools, techniques and analytical methods I use and continuously learn about."
             />
 
           
