@@ -1361,7 +1361,7 @@ function App() {
     <SectionHeading
               number="02"
               title="Experience"
-              description="Real-world datasets, business constraints, and industry experience put theoretical assumptions to the test."
+              description="Real-world datasets and business bottlenecks put theories to the test."
             />
 
     <div className="timeline">
