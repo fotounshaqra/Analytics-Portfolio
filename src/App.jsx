@@ -858,7 +858,7 @@ function SectorPie() {
   );
 }
 
-const sectorCode = `# Roles with disclosed sectors only
+const sectorCode = `
 sectors <- c(${sectorData.map(sector => `${sector.name} = ${sector.count}`).join(", ")})
 pct <- 100 * sectors / sum(sectors)
 
